@@ -1,24 +1,12 @@
 /*
- * Copyright (c) 2006 Sean C. Rhea (srhea@srhea.net)
- * Copyright (c) 2012 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2006 Sean C. Rhea (srhea@srhea.net)
+ * SPDX-FileCopyrightText: 2012 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_MainWindow_h
-#define _GC_MainWindow_h 1
+#ifndef _CK_MainWindow_h
+#define _CK_MainWindow_h 1
 #include "CheetahKit.h"
 
 #include <memory>
@@ -51,21 +39,17 @@
 
 class QTFullScreen;
 class GcToolBar;
-class Library;
 class QtSegmentControl;
-class SaveSingleDialogWidget;
 class EquipmentView;
 
 class MainWindow;
 class Athlete;
-class AthleteLoader;
 class Context;
-class AthleteTab;
 class AbstractView;
 class GGraphicsView;
 
 
-extern QString gcroot;                  // root directory for gc
+extern QString gcroot; // root directory for gc
 
 class MainWindow : public QMainWindow
 {
@@ -75,63 +59,32 @@ class MainWindow : public QMainWindow
     public:
 
         MainWindow(const QDir &home);
-        ~MainWindow(); // temp to zap db - will move to tab //
+        ~MainWindow();
 
         void byebye() { close(); } // go bye bye for a restart
-        bool init; // if constructor has completed set to true
+        bool init = false; // if constructor has completed set to true
 
-        // currently selected tab
-        EquipmentView *equipView() { return equipmentView; }
         AbstractView *getCurrentView();
 
         bool isStarting() const;
 
+        void addChart();
+        void setChartMenu(QMenu *);
+
         const QVector<Context*>& getContexts() {return AthContexts_; }
  
-    protected:
-
-        friend class ::AthleteLoader;
-        friend class ::GGraphicsView;
-        QMap<QString,AthleteTab*> athletetabs;
-        QList<AthleteTab*> tabList;
-
-        virtual void resizeEvent(QResizeEvent*);
-        virtual void moveEvent(QMoveEvent*);
-        virtual void closeEvent(QCloseEvent*);
-
-        QVector<Context*> AthContexts_;
-
-        // working with splash screens
-        SplashScreen *splash;
-
-    signals:
-        void backClicked();
-        void forwardClicked();
-        void openingAthlete(QString, Context *);
-        void closingAthlete(QString, Context *);
-        void newAthlete(QString);
-        void closedAthlete(QString);
-        void deletedAthlete(QString);
-        void currentAthlete(QString);
-
-    public slots:
+    protected slots:
         bool eventFilter(QObject*,QEvent*);
 
         // Menu bar
         void resyncWithDB();
-        void reCalculateTiles();
         void writeEquipmentFile();
         void settings();
-
-        // GUI
+        void importChart();
         void toggleFullScreen();
-        void aboutDialog();
-        void helpWindow();
-        void helpView();
+        void userGuide();
         void logBug();
-        void support();
-
-        void loadProgress(QString folder, double progress);
+        void aboutDialog();
 
         // chart importing
         void importCharts(QStringList);
@@ -139,77 +92,33 @@ class MainWindow : public QMainWindow
         // open and closing windows and tabs
         void closeWindow();
 
-        void loadCompleted(QString name, Context *context);
         void allAthletesLoaded();
-
-        void selectEquipment();
-
-        void setSubChartMenu();
-        void setChartMenu(QMenu *);
-        void addChart(QAction*);
-        void importChart();
-
-        void enterWhatsThisMode();
+        void loadProgress(QString folder, double progress);
 
         void configChanged(qint32);
-        void onEditMenuAboutToShow();
 
     protected:
 
+        void showEvent(QShowEvent *event) override;
+        void resizeEvent(QResizeEvent*) override;
+        void moveEvent(QMoveEvent*) override;
+        void closeEvent(QCloseEvent*) override;
+
     private:
 
-        int numAthletesToLoad = 0;
+        QString reloadAllActivities(const QDir &home);
 
-        // when loading athlete
+        QVector<Context*> AthContexts_;
+
+        // working with splash screens
+        SplashScreen *splash;
+
+        QLabel* space;
         EquipmentView *equipmentView;
 
 #ifndef Q_OS_MACOS
         QTFullScreen *fullScreen;
 #endif
-
-        QMenu *editMenu;
-
-        bool pactive; // when programmatically manipulating selector
-
-        // Not on Mac so use other types
-        QPushButton *sidelist, *lowbar, *tabtile, *whatsthis;
-        QPushButton *back, *forward;
-
-        // the icons
-        QIcon backIcon, forwardIcon, sidebarIcon, lowbarIcon, tiledIcon, whatIcon;
-
-        // window and tab menu
-        QMenu *openTabMenu;
-        QSignalMapper *tabMapper;
-        QLabel* space;
-
-        // upload and sync menu
-        QMenu *uploadMenu, *syncMenu, *measuresMenu;
-
-        // backup
-        QMenu *backupAthleteMenu;
-        QSignalMapper *backupMapper;
-
-        // delete
-        QMenu *deleteAthleteMenu;
-        QSignalMapper *deleteMapper;
-
-        // chart menus
-        QMenu *subChartMenu;
-
-        // Toolbar state checkables in View menu / context
-        QAction *styleAction;
-
-        QAction *impPerspective;
-        QAction *expPerspective;
-        QAction *resetCharts;
-
-        QAction *shareAction;
-        QAction *checkAction;
-
-        // Miscellany
-        std::unique_ptr<QSignalMapper> toolMapper;
-
 };
 
 class ImportChartDialog : public QDialog
@@ -219,13 +128,13 @@ class ImportChartDialog : public QDialog
     public:
         ImportChartDialog(MainWindow *mainWindow, const QList<QMap<QString,QString>>& list);
 
-    protected:
-        QTableWidget *table;
-        QPushButton *import, *cancel;
-
     public slots:
         void importClicked();
         void cancelClicked();
+
+    protected:
+        QTableWidget *table;
+        QPushButton *import, *cancel;
 
     private:
         MainWindow *mainWindow;
@@ -233,4 +142,4 @@ class ImportChartDialog : public QDialog
 
 };
 
-#endif // _GC_MainWindow_h
+#endif // _CK_MainWindow_h

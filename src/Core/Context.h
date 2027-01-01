@@ -1,23 +1,10 @@
 /*
- * Copyright (c) 2013 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2013 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_Context_h
-#define _GC_Context_h 1
+#ifndef _CK_Context_h
+#define _CK_Context_h 1
 
 #include "TimeUtils.h" // for class DateRange
 
@@ -75,19 +62,16 @@ class GlobalContext : public QObject
         void requestEqItemRecalculation(const QUuid& equipmentRef, const QString& reason) { emit eqItemRecalculation(equipmentRef, reason); }  // request equipment item recalculated
 
         // metadata etc
-        RideMetadata *rideMetadata;
+        RideMetadata *rideMetadata = nullptr;
 
         // metric units
-        bool useMetricUnits;
+        bool useMetricUnits = false;
 
     public slots:
         void readConfig(qint32);
-        void userMetricsConfigChanged();
 
         void notifyStart() { emit start(); }
         void notifyStop() { emit stop(); }
-
-        void notifyAllAthletesLoaded() { emit allAthletesLoaded(); } // MainWindow finished
 
     signals:
         void configChanged(qint32); // for global widgets that aren't athlete specific
@@ -102,8 +86,6 @@ class GlobalContext : public QObject
         void eqRecalculationComplete(); // equipment realculation complete
         void eqRecalculation(const QString& reason); // request equipment cache recalculation
         void eqItemRecalculation(const QUuid& equipmentRef, const QString& reason); // request equipment item recalculated
-
-        void allAthletesLoaded();
 
         void exportChartToCloudDB();
 
@@ -126,19 +108,9 @@ class Context : public QObject
         // check if valid (might be deleted)
         static bool isValid(Context *);
 
-        // mainwindow state
-        GcViewType viewType;
-        int style;
-        bool scopehighlighted;
-
-        // ride item
-        RideItem *rideItem() const { return ride; }
-        const RideItem *currentRideItem() { return ride; }
-
         // current selections and widgetry
-        MainWindow * const mainWindow;
-        Athlete *athlete;
-        RideItem *ride;  // the currently selected ride
+        MainWindow * const mainWindow = nullptr;
+        Athlete *athlete = nullptr;
 
     public slots:
 
@@ -150,94 +122,33 @@ class Context : public QObject
         // athlete load/close
         void notifyLoadProgress(QString folder, double progress) { emit loadProgress(folder,progress); }
         void notifyLoadCompleted(QString folder, Context *context) { emit loadCompleted(folder,context); } // Athlete loaded
-        void notifyAthleteClose(QString folder, Context *context) { emit athleteClose(folder,context); }
 
-        // user metrics - cascade
-        void notifyUserMetricsChanged() { emit userMetricsChanged(); }
-
-        // view changed
-        void setViewType(GcViewType v) { viewType = v; emit viewChanged(v); }
-
-        void notifySetNotification(const QString &msg, int timeout) { emit setNotification(msg, timeout); };
-        void notifyClearNotification() { emit clearNotification(); };
-
-        void notifyRideSelected(RideItem*x) { ride=x; rideSelected(x); }
-        void notifyRideAdded(RideItem *x) { ride=x; rideAdded(x); }
-        void notifyRideDeleted(RideItem *x) { ride=x; rideDeleted(x); }
-        void notifyRideChanged(RideItem *x) { rideChanged(x); }
-        void notifyRideSaved(RideItem *x) { rideSaved(x); }
-
-        void notifyZoomOut() { emit zoomOut(); }
-        void notifyIntervalsUpdate(RideItem *x) { emit intervalsUpdate(x); }
-        void notifyIntervalsChanged() { emit intervalsChanged(); }
-        void notifyRideClean() { rideClean(ride); }
-        void notifyRideDirty() { rideDirty(ride); }
         void notifyMetadataFlush() { metadataFlush(); }
-
-        void notifyAutoDownloadStart() { emit autoDownloadStart(); }
-        void notifyAutoDownloadEnd() { emit autoDownloadEnd(); }
-        void notifyAutoDownloadProgress(QString s, double x, int i, int n) { emit autoDownloadProgress(s, x, i, n); }
 
         void notifyRefreshStart() { emit refreshStart(); }
         void notifyRefreshEnd() { emit refreshEnd(); }
         void notifyRefreshUpdate(QDate date) { emit refreshUpdate(date); }
 
-        void notifyEstimatesRefreshed() { emit estimatesRefreshed(); }
-
     protected:
 
-        // we need to act since the user metric config changed
-        // and we need to notify other contexts !
-        void userMetricsConfigChanged();
-
     private:
+
 
     signals:
 
         // loading an athlete
         void loadProgress(QString,double);
         void loadCompleted(QString, Context*);
-        void athleteClose(QString, Context*);
-        void autoImportCompleted();
-        void autoImportMeasuresStarted(QString service);
-        void autoImportMeasuresCompleted(QString service);
 
         // user metrics
         void configChanged(qint32);
-        void userMetricsChanged();
-
-        // view changed
-        void viewChanged(GcViewType);
 
         // refreshing stats
         void refreshStart();
         void refreshEnd();
         void refreshUpdate(QDate);
-        void estimatesRefreshed();
 
-        // cloud download
-        void autoDownloadStart();
-        void autoDownloadEnd();
-        void autoDownloadProgress(QString, double, int, int);
-
-        void dateRangeSelected(DateRange);
-        void rideSelected(RideItem*);
-
-        // we added/deleted/changed an item
-        void rideAdded(RideItem *);
-        void rideDeleted(RideItem *);
-        void rideChanged(RideItem *);
-        void rideSaved(RideItem*);
-
-        void intervalsChanged();
-        void intervalsUpdate(RideItem*);
-        void zoomOut();
         void metadataFlush();
-        void rideDirty(RideItem*);
-        void rideClean(RideItem*);
-
-        void setNotification(const QString &msg, int timeout);
-        void clearNotification();
  
 };
-#endif // _GC_Context_h
+#endif // _CK_Context_h

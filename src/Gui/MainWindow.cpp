@@ -26,16 +26,13 @@
 #include "RideCache.h"
 #include "RideItem.h"
 #include "Settings.h"
-#include "HelpWhatsThis.h"
 
-// DIALOGS / DOWNLOADS / UPLOADS
 #include "AboutDialog.h"
 #include "ConfigDialog.h"
 
-// GUI Widgets
 #include "GcToolBar.h"
-#include "HelpWindow.h"
 #include "Perspective.h"
+#include "Utils.h"
 
 #if !defined(Q_OS_MACOS)
 #include "QTFullScreen.h" // not mac!
@@ -58,57 +55,11 @@ static int gl_toolheight=28;
 
 MainWindow::MainWindow(const QDir &home)
 {
-
     setAttribute(Qt::WA_DeleteOnClose);
-    pactive = init = false;
 
     // create a splash to keep user informed on first load
     // first one in middle of display, not middle of window
     splash = new SplashScreen();
-
-#if defined(_MSC_VER) && defined(_WIN64)
-    // set dbg/stacktrace directory for Windows to the athlete directory
-    setCrashFilePath(home.canonicalPath().toStdString());
-
-#endif
-
-    connect(GlobalContext::context(), SIGNAL(allAthletesLoaded()), this, SLOT(allAthletesLoaded()));
-
-    EquipmentCalculator::getInstance().initialise(this);
-
-    QString titleNames(home.absolutePath() + " [ ");
-    QStringList athleteFolders = home.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    numAthletesToLoad = athleteFolders.size();
-
-    for (const QString& name : athleteFolders) {
-
-        SKIP_QTWE_CACHE  // skip Folder Names created by QTWebEngine on Windows
-
-        // ignore dot folders
-        if (name.startsWith(".")) continue;
-
-        titleNames += name + " ";
-
-        Context* context = new Context(this);
-        AthContexts_.push_back(context);
-        connect(context, SIGNAL(loadCompleted(QString,Context*)), this, SLOT(loadCompleted(QString, Context*)));
-
-        // open the athlete
-        context->athlete = new Athlete(context, home.absolutePath() + "/" + name);
-    }
-
-    if (AthContexts_.empty()) {
-        // tell user why we aborted !
-        QMessageBox::critical(NULL, "Exiting", QString("Cannot find any Athlete directories!"));
-        exit(0);
-    }
-
-    setWindowIcon(QIcon(":images/gc.png"));
-    setWindowTitle(titleNames + " ]");
-    setContentsMargins(0,0,0,0);
-    setAcceptDrops(true);
-
-    //Library::initialise(QDir(gcroot));
 
 #ifndef Q_OS_MACOS
     fullScreen = new QTFullScreen(this);
@@ -117,11 +68,12 @@ MainWindow::MainWindow(const QDir &home)
     /*----------------------------------------------------------------------
      *  GUI setup
      *--------------------------------------------------------------------*/
+
     splash->showMessage(tr("Setting up GUI..."));
 
-    if (appsettings->contains(GC_SETTINGS_MAIN_GEOM)) {
-         restoreGeometry(appsettings->value(this, GC_SETTINGS_MAIN_GEOM).toByteArray());
-         restoreState(appsettings->value(this, GC_SETTINGS_MAIN_STATE).toByteArray());
+    if (appsettings->contains(CK_SETTINGS_MAIN_GEOM)) {
+         restoreGeometry(appsettings->value(this, CK_SETTINGS_MAIN_GEOM).toByteArray());
+         restoreState(appsettings->value(this, CK_SETTINGS_MAIN_STATE).toByteArray());
     } else {
 
          AppearanceSettings defaults = GSettings::defaultAppearanceSettings();
@@ -129,15 +81,11 @@ MainWindow::MainWindow(const QDir &home)
          // center on the available screen (minus toolbar/sidebar)
          move(defaults.windowsize.x(), defaults.windowsize.y());
          resize(defaults.windowsize.width(), defaults.windowsize.height());
-
      }
 
     /*----------------------------------------------------------------------
      *  Toolbar
      *--------------------------------------------------------------------*/
-    splash->showMessage(tr("Setting up GUI: Toolbar..."));
-
-    QStyle *toolStyle = QStyleFactory::create("fusion");
 
 #ifdef Q_OS_LINUX
     // check opengl is available with version 2 or higher
@@ -153,14 +101,6 @@ MainWindow::MainWindow(const QDir &home)
     gl_version = QString::fromUtf8((char *)(ctx.functions()->glGetString(GL_VERSION)));
     gl_major = Utils::number(gl_version);
 #endif
-
-    /*----------------------------------------------------------------------
-     * Equipment Widget
-     *--------------------------------------------------------------------*/
-    splash->showMessage(tr("Setting up GUI: Central Widget..."));
-
-    QStackedWidget* equipControls = new QStackedWidget(this);
-    equipmentView = new EquipmentView(this, equipControls);
 
     /*----------------------------------------------------------------------
      * Central Widget
@@ -180,10 +120,17 @@ MainWindow::MainWindow(const QDir &home)
     mainLayout->addLayout(tablayout);
 
     space = new QLabel(this);
-    QString menuColorString = GColor(CTOOLBAR).name();
+    QString menuColorString = CKolor(CTOOLBAR).name();
     QString spaceStyle = QString("QLabel { border: none; background-color: %1; height: %2; }"
                                 ).arg(menuColorString).arg(20*dpiXFactor);
     space->setStyleSheet(spaceStyle);
+
+    /*----------------------------------------------------------------------
+     * Equipment Widget
+     *--------------------------------------------------------------------*/
+
+    QStackedWidget* equipControls = new QStackedWidget(this);
+    equipmentView = new EquipmentView(this, equipControls);
 
     tablayout->addWidget(space);
     tablayout->addWidget(equipmentView);
@@ -193,7 +140,6 @@ MainWindow::MainWindow(const QDir &home)
     /*----------------------------------------------------------------------
      * Application Menus
      *--------------------------------------------------------------------*/
-    splash->showMessage(tr("Setting up GUI: Menus..."));
 
 #ifdef WIN32
     menuBar()->setStyleSheet(QString("QMenuBar { color: black; background: %1; }"
@@ -202,34 +148,20 @@ MainWindow::MainWindow(const QDir &home)
 #endif
 
     //
-    // FILE MENU
+    // APP MENU
     //
 
-    QMenu *fileMenu = menuBar()->addMenu(tr("&File"));
+    QMenu *appMenu = menuBar()->addMenu(tr("&App"));
 
-    auto *writeXMLAct = fileMenu->addAction(tr("Write Eq File"));
-    connect(writeXMLAct, &QAction::triggered, this, &MainWindow::writeEquipmentFile);
-
-    auto *settingsAct = fileMenu->addAction(tr("Settings..."));
+    auto *settingsAct = appMenu->addAction(tr("Settings..."));
     connect(settingsAct, &QAction::triggered, this, &MainWindow::settings);
 
-    HelpWhatsThis *fileMenuHelp = new HelpWhatsThis(fileMenu);
-    fileMenu->setWhatsThis(fileMenuHelp->getWhatsThisText(HelpWhatsThis::MenuBar_Athlete));
+    QAction *quitAct = new QAction(tr("&Quit"), appMenu);
+    quitAct->setShortcuts(QKeySequence::Quit);
+    quitAct->setShortcutContext(Qt::ApplicationShortcut);
+    connect(quitAct, SIGNAL(triggered()), this, SLOT(closeWindow()));
+    appMenu->addAction(quitAct);
 
-    //
-    // ACTIVITIES MENU
-    //
-
-    QMenu *activitiesMenu = menuBar()->addMenu(tr("&Activities"));
-
-    auto *resyncAct = activitiesMenu->addAction(tr("Resync with DB"));
-    connect(resyncAct, &QAction::triggered, this, &MainWindow::resyncWithDB);
-
-    auto *recalcAct = activitiesMenu->addAction(tr("Re Calculate Tiles"));
-    connect(recalcAct, &QAction::triggered, this, &MainWindow::reCalculateTiles);
-
-    HelpWhatsThis *activitiesMenuHelp = new HelpWhatsThis(activitiesMenu);
-    activitiesMenu->setWhatsThis(activitiesMenuHelp->getWhatsThisText(HelpWhatsThis::MenuBar_Share));
 
     //
     // CHARTS MENU
@@ -237,14 +169,10 @@ MainWindow::MainWindow(const QDir &home)
 
     QMenu *chartsMenu = menuBar()->addMenu(tr("&Charts"));
 
-    subChartMenu = chartsMenu->addMenu(tr("Add Chart"));
-    chartsMenu->addAction(tr("Import Chart..."), this, SLOT(importChart()));
+    chartsMenu->addAction(tr("New Chart..."), this, &MainWindow::addChart);
 
-    connect(subChartMenu, SIGNAL(aboutToShow()), this, SLOT(setSubChartMenu()));
-    connect(subChartMenu, SIGNAL(triggered(QAction*)), this, SLOT(addChart(QAction*)));
+    chartsMenu->addAction(tr("Import Chart..."), this, &MainWindow::importChart);
 
-    HelpWhatsThis *chartsMenuHelp = new HelpWhatsThis(chartsMenu);
-    chartsMenu->setWhatsThis(chartsMenuHelp->getWhatsThisText(HelpWhatsThis::MenuBar_View));
 
     //
     // VIEW MENU
@@ -256,30 +184,36 @@ MainWindow::MainWindow(const QDir &home)
     viewMenu->addAction(tr("Toggle Full Screen"), QKeySequence("F11"), this, SLOT(toggleFullScreen()));
 #endif
 
-    HelpWhatsThis *viewMenuHelp = new HelpWhatsThis(viewMenu);
-    viewMenu->setWhatsThis(viewMenuHelp->getWhatsThisText(HelpWhatsThis::MenuBar_View));
+
+    //
+    // DATA MENU
+    //
+
+    QMenu *dataMenu = menuBar()->addMenu(tr("&Data"));
+
+    auto *resyncAct = dataMenu->addAction(tr("Resync with DB"));
+    connect(resyncAct, &QAction::triggered, this, &MainWindow::resyncWithDB);
+
+    dataMenu->addAction(tr("Write Eq File"), this, &MainWindow::writeEquipmentFile);
+
 
     //
     // HELP MENU
     //
 
     QMenu *helpMenu = menuBar()->addMenu(tr("&Help"));
-    helpMenu->addAction(tr("&Help Overview"), this, SLOT(helpWindow()));
-    helpMenu->addAction(tr("&User Guide"), this, SLOT(helpView()));
-   // helpMenu->addAction(tr("&Log a bug or feature request"), this, SLOT(logBug()));
-   // helpMenu->addAction(tr("&Discussion and Support Forum"), this, SLOT(support()));
+    helpMenu->addAction(tr("&User Guide"), this, SLOT(userGuide()));
+    helpMenu->addAction(tr("&Log a bug or feature request"), this, SLOT(logBug()));
     helpMenu->addSeparator();
     helpMenu->addAction(tr("&About Cheetah Kit"), this, SLOT(aboutDialog()));
 
-    HelpWhatsThis *helpMenuHelp = new HelpWhatsThis(helpMenu);
-    helpMenu->setWhatsThis(helpMenuHelp->getWhatsThisText(HelpWhatsThis::MenuBar_Help));
 
     /*----------------------------------------------------------------------
      * Lets finish setup
      *--------------------------------------------------------------------*/
 
     // switch to the startup view, default is analysis.
-    selectEquipment();
+    equipmentView->setSelected(true); // Ensure selected tab is visible.
 
     installEventFilter(this);
 
@@ -287,12 +221,88 @@ MainWindow::MainWindow(const QDir &home)
     connect(GlobalContext::context(), SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
     configChanged(CONFIG_APPEARANCE);
 
+
+#if defined(_MSC_VER) && defined(_WIN64)
+    // set dbg/stacktrace directory for Windows to the athlete directory
+    setCrashFilePath(home.canonicalPath().toStdString());
+
+#endif
+
+    /*----------------------------------------------------------------------
+     * Lets load the athlete's activities
+     *--------------------------------------------------------------------*/
+
+    EquipmentCalculator::getInstance().initialise(this);
+    QString titleNames = reloadAllActivities(home);
+
+    setWindowIcon(QIcon(":images/gc.png"));
+    setWindowTitle(titleNames);
+    setContentsMargins(0,0,0,0);
+    setAcceptDrops(true);
+
     init = true;
 
     // get rid of splash when currentTab is shown
     delete splash;
     splash = nullptr;
 
+}
+
+void
+MainWindow::showEvent(QShowEvent *event) {
+
+    static bool firstShown = false;
+    QMainWindow::showEvent(event);
+    if (!firstShown) {
+        firstShown = true;
+        QTimer::singleShot(0, this, &MainWindow::allAthletesLoaded);
+    }
+}
+
+void
+MainWindow::allAthletesLoaded()
+{
+    // recalculate the equipment values.
+    GlobalContext::context()->requestEqRecalculation("startup complete");
+}
+
+QString
+MainWindow::reloadAllActivities(const QDir &home)
+{
+    // delete the athletes and their activities
+    for (Context* athCon : AthContexts_) delete athCon->athlete;
+    qDeleteAll(AthContexts_);
+    AthContexts_.clear();
+
+    // reset the values in all the tiles
+    GlobalContext::context()->requestEqRecalculation("reset values");
+
+    QString title(home.absolutePath() + " [ ");
+    QStringList athleteFolders = home.entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+
+    for (const QString& name : athleteFolders) {
+
+        SKIP_QTWE_CACHE  // skip Folder Names created by QTWebEngine on Windows
+
+        // ignore dot folders
+        if (name.startsWith(".")) continue;
+
+        title += name + " ";
+
+        Context* context = new Context(this);
+        AthContexts_.push_back(context);
+
+        // open the athlete
+        context->athlete = new Athlete(context, home.absolutePath() + "/" + name);
+    }
+
+    if (AthContexts_.empty()) {
+        // tell user why we aborted !
+        QMessageBox::critical(NULL, "Exiting", QString("Cannot find any Athlete directories!"));
+        exit(0);
+    }
+
+    return title + "]";
 }
 
 
@@ -304,15 +314,18 @@ void
 MainWindow::resyncWithDB()
 {
     qDebug() << "MainWindow::resyncWithDB";
-}
 
-void
-MainWindow::reCalculateTiles()
-{
-    qDebug() << "MainWindow::reCalculateTiles";
+    // Create a splash to inform user of work in progress
+    if (!splash) splash = new SplashScreen();
 
-    // force equipment recalculation as no suitable signal available.
-    GlobalContext::context()->requestEqRecalculation("startup complete");
+    reloadAllActivities(QDir(gcroot));    
+
+    // recalculate the equipment values.
+    GlobalContext::context()->requestEqRecalculation("DB resync complete");
+
+    // get rid of splash when currentTab is shown
+    delete splash;
+    splash = nullptr;
 }
 
 void
@@ -343,18 +356,6 @@ MainWindow::settings()
 }
 
 void
-MainWindow::enterWhatsThisMode()
-{
-    QWhatsThis::enterWhatsThisMode();
-}
-
-void
-MainWindow::setSubChartMenu()
-{
-    setChartMenu(subChartMenu);
-}
-
-void
 MainWindow::setChartMenu(QMenu *menu)
 {
     // called when chart menu about to be shown
@@ -369,24 +370,15 @@ MainWindow::setChartMenu(QMenu *menu)
 }
 
 void
-MainWindow::addChart(QAction*action)
+MainWindow::addChart()
 {
-    // & removed to avoid issues with kde AutoCheckAccelerators
-    QString actionText = QString(action->text()).replace("&", "");
-    GcWinID id = GcWindowTypes::None;
-    for (int i=0; GcWindows[i].relevance != GcViewType::NO_VIEW_SET; i++) {
-        if (GcWindows[i].name == actionText) {
-            id = GcWindows[i].id;
-            break;
-        }
-    }
-    if (id != GcWindowTypes::None) equipmentView->addChart(id);
+    equipmentView->addChart(GcWindowTypes::EquipmentOverview);
 }
 
 void
 MainWindow::importChart()
 {
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Select equipment chart file to import"), "", tr("GoldenCheetah Chart Files (*.gchart)"));
+    QString fileName = QFileDialog::getOpenFileName(this, tr("Select equipment chart file to import"), "", tr("CheetahKit chart files (*.gchart)"));
 
     if (!fileName.isEmpty()) {
         importCharts(QStringList()<<fileName);
@@ -432,65 +424,57 @@ MainWindow::eventFilter(QObject *o, QEvent *e)
 void
 MainWindow::resizeEvent(QResizeEvent*)
 {
-    //appsettings->setValue(GC_SETTINGS_MAIN_GEOM, saveGeometry());
-    //appsettings->setValue(GC_SETTINGS_MAIN_STATE, saveState());
+    appsettings->setValue(CK_SETTINGS_MAIN_GEOM, saveGeometry());
+    appsettings->setValue(CK_SETTINGS_MAIN_STATE, saveState());
 
 }
 
 void
 MainWindow::moveEvent(QMoveEvent*)
 {
-    appsettings->setValue(GC_SETTINGS_MAIN_GEOM, saveGeometry());
+    appsettings->setValue(CK_SETTINGS_MAIN_GEOM, saveGeometry());
 }
 
 void
-MainWindow::closeEvent(QCloseEvent* event)
+MainWindow::closeEvent(QCloseEvent*)
 {
     QGuiApplication::setOverrideCursor(Qt::WaitCursor);
 
     // main window is shutting down so prevent unnecessary equipment calculations
     EquipmentCalculator::getInstance().disableCalculations(true);
 
-    appsettings->setValue(GC_SETTINGS_MAIN_GEOM, saveGeometry());
-    appsettings->setValue(GC_SETTINGS_MAIN_STATE, saveState());
+    appsettings->setValue(CK_SETTINGS_MAIN_GEOM, saveGeometry());
+    appsettings->setValue(CK_SETTINGS_MAIN_STATE, saveState());
     QGuiApplication::restoreOverrideCursor();
 }
 
 MainWindow::~MainWindow()
 {
-    // aside from the tabs, we may need to clean
-    // up any dangling widgets created in MainWindow::MainWindow (?)
-    if (configdialog_ptr) configdialog_ptr->close();
-
     // this is last place to write the equipment cache xml data before the closure
     // of the QT windows causes tiles within the charts to be deleted, resulting in
     // their associated equipment cache items also being deleted.
     EquipmentCache::getInstance().writeXml();
+
+    // aside from the tabs, we may need to clean
+    // up any dangling widgets created in MainWindow::MainWindow (?)
+    if (configdialog_ptr) configdialog_ptr->close();
+
+    // delete the athletes and their activities
+    for (Context* athCon : AthContexts_) delete athCon->athlete;
+    qDeleteAll(AthContexts_);
+    AthContexts_.clear();
 }
 
 void
-MainWindow::helpWindow()
+MainWindow::userGuide()
 {
-    HelpWindow* help = new HelpWindow(AthContexts_.first());
-    help->show();
-}
-
-void
-MainWindow::helpView()
-{
-    QDesktopServices::openUrl(QUrl("https://github.com/paulj49457/GoldenCheetah/wiki/Equipment-Management-Feature"));
+    QDesktopServices::openUrl(QUrl("https://github.com/paulj49457/CheetahKit/wiki/CheetahKit"));
 }
 
 void
 MainWindow::logBug()
 {
-    QDesktopServices::openUrl(QUrl("https://github.com/GoldenCheetah/GoldenCheetah/issues"));
-}
-
-void
-MainWindow::support()
-{
-    QDesktopServices::openUrl(QUrl("https://groups.google.com/forum/#!forum/golden-cheetah-users"));
+    QDesktopServices::openUrl(QUrl("https://github.com/paulj49457/CheetahKit/issues"));
 }
 
 void
@@ -504,12 +488,6 @@ AbstractView*
 MainWindow::getCurrentView()
 {
     return equipmentView;
-}
-
-void
-MainWindow::selectEquipment()
-{
-    equipmentView->setSelected(true); // Ensure selected tab is visible.
 }
 
 bool
@@ -529,29 +507,6 @@ MainWindow::closeWindow()
     close();
 }
 
-void
-MainWindow::loadCompleted(QString name, Context *context)
-{
-    static int athletesloaded = 0;
-    athletesloaded++;
-
-    qDebug() << "MainWindow::loadCompleted" << name << athletesloaded << numAthletesToLoad;
-
-    if (athletesloaded == numAthletesToLoad) {
-        // tell everyone
-        GlobalContext::context()->notifyAllAthletesLoaded();
-    }
-}
-
-void
-MainWindow::allAthletesLoaded()
-{
-    // All athletes are loaded!
-qDebug() << "MainWindow::allAthletesLoaded" << numAthletesToLoad;
-
-    // force equipment recalculation as no suitable signal available.
-    GlobalContext::context()->requestEqRecalculation("startup complete");
-}
 
 /*----------------------------------------------------------------------
  * Notifiers - application level events
@@ -562,8 +517,8 @@ MainWindow::configChanged(qint32)
 {
     // Windows and Linux menu bar should match chrome
     QColor textCol(Qt::black);
-    if (GCColor::luminance(GColor(CTOOLBAR)) < 127)  textCol = QColor(Qt::white);
-    QString menuColorString = GColor(CTOOLBAR).name();
+    if (CKColor::luminance(CKolor(CTOOLBAR)) < 127)  textCol = QColor(Qt::white);
+    QString menuColorString = CKolor(CTOOLBAR).name();
     menuBar()->setStyleSheet(QString("QMenuBar { color: %1; background: %2; }"
                              "QMenuBar::item { color: %1; background: %2; }")
                              .arg(textCol.name()).arg(menuColorString));
@@ -573,7 +528,7 @@ MainWindow::configChanged(qint32)
 
     // perspective selector mimics sidebar colors
     QColor selected;
-    if (GCColor::invertColor(GColor(CTOOLBAR)) == Qt::white) selected = QColor(Qt::lightGray);
+    if (CKColor::invertColor(CKolor(CTOOLBAR)) == Qt::white) selected = QColor(Qt::lightGray);
     else selected = QColor(Qt::darkGray);
 
     QString buttonstyle = QString("QPushButton { border: none; border-radius: %2px; background-color: %1; "
@@ -581,20 +536,19 @@ MainWindow::configChanged(qint32)
                                                 "padding-top:  0px; padding-bottom: 0px; }"
                                   "QPushButton:hover { background-color: %3; }"
                                   "QPushButton:hover:pressed { background-color: %3; }"
-                                ).arg(GColor(CTOOLBAR).name()).arg(3 * dpiXFactor).arg(GColor(CHOVER).name());
+                                ).arg(CKolor(CTOOLBAR).name()).arg(3 * dpiXFactor).arg(CKolor(CHOVER).name());
 
     // on select
-    QColor bg_select = GCColor::selectedColor(GColor(CTOOLBAR));
-    QColor fg_select = GCColor::invertColor(bg_select);
+    QColor bg_select = CKColor::selectedColor(CKolor(CTOOLBAR));
+    QColor fg_select = CKColor::invertColor(bg_select);
 
     QPalette pal = QApplication::palette();
-    pal.setColor(QPalette::ToolTipBase, GColor(CPLOTBACKGROUND));
-    pal.setColor(QPalette::ToolTipText, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
+    pal.setColor(QPalette::ToolTipBase, CKolor(CPLOTBACKGROUND));
+    pal.setColor(QPalette::ToolTipText, CKColor::invertColor(CKolor(CPLOTBACKGROUND)));
     QApplication::setPalette(pal);
 
     //head->updateGeometry();
     repaint();
-
 }
 
 void
@@ -604,15 +558,6 @@ MainWindow::loadProgress
     QString fileName = QFileInfo(folder).fileName();
     if (splash) {
         splash->showMessage(QString(tr("Loading %1's Activities: %2%")).arg(fileName).arg(static_cast<int>(progress)));
-    }
-}
-
-void MainWindow::onEditMenuAboutToShow()
-{
-    // On MacOS the clear here is dangerous because it's a system menu so we can't do this via aboutToShow.
-    editMenu->clear();
-    if (toolMapper != nullptr) {
-      toolMapper.reset();
     }
 }
 
@@ -742,7 +687,7 @@ ImportChartDialog::importClicked()
 
             switch (viewType) {
      
-                case GcViewType::VIEW_EQUIPMENT: mainWindow->selectEquipment(); break;
+                case GcViewType::VIEW_EQUIPMENT: mainWindow->getCurrentView()->setSelected(true); break;
                 default: qDebug() << "Unhandled view type in ImportChartDialog:" << static_cast<int>(viewType); return; break;
             }
 

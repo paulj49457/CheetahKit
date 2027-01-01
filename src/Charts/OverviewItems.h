@@ -1,23 +1,11 @@
 /*
- * Copyright (c) 2020 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2020 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_OverviewItem_h
-#define _GC_OverviewItem_h 1
+#ifndef _CK_OverviewItem_h
+#define _CK_OverviewItem_h 1
 
 // basics
 #include "ChartSpace.h"
@@ -169,7 +157,7 @@ class Button : public QGraphicsObject
         void setText(QString text) { this->text = text; update(); }
         void setFont(QFont font) { this->font = font; }
         void setBkgdColor(const QColor& color) { bkgdColor = color; update(); }
-        void resetBkgdColor() { bkgdColor = GColor(CCARDBACKGROUND); update(); }
+        void resetBkgdColor() { bkgdColor = CKolor(CCARDBACKGROUND); update(); }
 
         // we monkey around with this *A LOT*
         void setGeometry(double x, double y, double width, double height);
@@ -200,4 +188,4 @@ class Button : public QGraphicsObject
         enum { None, Clicked } state;
 };
 
-#endif // _GC_OverviewItem_h
+#endif // _CK_OverviewItem_h

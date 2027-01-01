@@ -1,23 +1,10 @@
 /*
- * Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_Colors_h
-#define _GC_Colors_h 1
+#ifndef _CK_Colors_h
+#define _CK_Colors_h 1
 #include "CheetahKit.h"
 
 #include <QString>
@@ -50,7 +37,7 @@ extern QWidget *centerLayoutInWidget(QLayout *layout, bool margins = true);
 // turn color to rgb, checks if a named color
 #define StandardColor(x) (QColor(1,1,x))
 #define NamedColor(x) (x.red()==1 && x.green()==1)
-#define RGBColor(x) (NamedColor(x) ? GColor(x.blue()) : x)
+#define RGBColor(x) (NamedColor(x) ? CKolor(x.blue()) : x)
 
 // get the pixel size for a font that is no taller
 // than height in pixels (let QT adapt for device ratios)
@@ -78,7 +65,7 @@ struct SizeSettings {
 };
 
 extern SizeSettings defaultAppearance[];
-extern float GCDPIScale; // font scaling for display
+extern float CKDPIScale; // font scaling for display
 extern QColor standardColor(int num);
 
 class Colors
@@ -126,7 +113,7 @@ class ColorLabel : public QLabel
         ColorTheme theme;
 };
 
-class GCColor : public QObject
+class CKColor : public QObject
 {
     Q_OBJECT
 
@@ -172,10 +159,10 @@ class PaletteApplier {
 
 
 // shorthand
-#define GColor(x) GCColor::getColor(x)
+#define CKolor(x) CKColor::getColor(x)
 
 // Define how many cconfigurable metric colors are available
-#define CNUMOFCFGCOLORS       113
+#define CNUMOFCFCKOLORS       113
 
 #define CPLOTBACKGROUND       0
 #define CRIDEPLOTBACKGROUND   1
@@ -210,7 +197,7 @@ class PaletteApplier {
 #define CGEAR                 30
 #define CRV                   31
 #define CRCAD                 32
-#define CRGCT                 33
+#define CRCKT                 33
 #define CSMO2                 34
 #define CTHB                  35
 #define CO2HB                 36

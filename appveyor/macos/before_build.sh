@@ -4,7 +4,6 @@ set -ev
 export PATH="/usr/local/opt/python@${PYTHON_VERSION}/bin:$PATH"
 
 # Get config
-cp qwt/qwtconfig.pri.in qwt/qwtconfig.pri
 cp src/ckconfig.pri.in src/ckconfig.pri
 
 # Bison
@@ -18,8 +17,8 @@ GSL_PATH=$(brew --prefix gsl)
 sed -i "" "s|#GSL_INCLUDES =.*|GSL_INCLUDES = ${GSL_PATH}/include|" src/ckconfig.pri
 sed -i "" "s|#GSL_LIBS =.*|GSL_LIBS = -L${GSL_PATH}/lib -lgsl -lgslcblas -lm|" src/ckconfig.pri
 
-# Define GC version string, only for tagged builds
-if [ -n "$TRAVIS_TAG" ]; then echo DEFINES += GC_VERSION=VERSION_STRING >> src/ckconfig.pri; fi
+# Define CK version string, only for tagged builds
+if [ -n "$TRAVIS_TAG" ]; then echo DEFINES += CK_VERSION=VERSION_STRING >> src/ckconfig.pri; fi
 
 sed -i "" "s|#\(CONFIG += release.*\)|\1 static |" src/ckconfig.pri
 sed -i "" "s|^#CloudDB|CloudDB|" src/ckconfig.pri
@@ -49,23 +48,23 @@ sed -i "" "s|#\(SAMPLERATE_LIBS =\).*|\1 -L/usr/local/lib -lsamplerate|" src/ckc
 # LMFIT
 sed -i "" "s|#\(LMFIT_INSTALL =\).*|\1 /usr/local|" src/ckconfig.pri
 
-sed -i "" "s|#\(DEFINES += GC_HAVE_LION*\)|\1|" src/ckconfig.pri
+sed -i "" "s|#\(DEFINES += CK_HAVE_LION*\)|\1|" src/ckconfig.pri
 
 # HTTP Server
 sed -i "" "s|#\(HTPATH = ../httpserver.*\)|\1 |" src/ckconfig.pri
 
 # Robot
-sed -i "" "s|#\(DEFINES += GC_WANT_ROBOT.*\)|\1 |" src/ckconfig.pri
+sed -i "" "s|#\(DEFINES += CK_WANT_ROBOT.*\)|\1 |" src/ckconfig.pri
 
 # Enable R embedding
-sed -i "" "s|#\(DEFINES += GC_WANT_R.*\)|\1 |" src/ckconfig.pri
+sed -i "" "s|#\(DEFINES += CK_WANT_R.*\)|\1 |" src/ckconfig.pri
 
-# Python (avoiding collision between GC Context.h and Python context.h)
-sed -i "" "s|#\(DEFINES += GC_WANT_PYTHON\)\.*|\1 |" src/ckconfig.pri
+# Python (avoiding collision between CK Context.h and Python context.h)
+sed -i "" "s|#\(DEFINES += CK_WANT_PYTHON\)\.*|\1 |" src/ckconfig.pri
 
 # TrainerDay Query API
-echo DEFINES += GC_WANT_TRAINERDAY_API >> src/ckconfig.pri
-echo DEFINES += GC_TRAINERDAY_API_PAGESIZE=25 >> src/ckconfig.pri
+echo DEFINES += CK_WANT_TRAINERDAY_API >> src/ckconfig.pri
+echo DEFINES += CK_TRAINERDAY_API_PAGESIZE=25 >> src/ckconfig.pri
 
 # macOS version config
 echo "QMAKE_CXXFLAGS += -mmacosx-version-min=10.7 -arch x86_64" >> src/ckconfig.pri

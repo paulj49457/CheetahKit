@@ -1,24 +1,11 @@
 /*
- * Copyright (c) 2006 Sean C. Rhea (srhea@srhea.net)
- *           (c) 2014 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2006 Sean C. Rhea (srhea@srhea.net)
+ * SPDX-FileCopyrightText: 2014 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_RideItem_h
-#define _GC_RideItem_h 1
+#ifndef _CK_RideItem_h
+#define _CK_RideItem_h 1
 #include "CheetahKit.h"
 
 #include "RideMetric.h"
@@ -82,8 +69,6 @@ class RideItem : public QObject
         bool operator==(RideItem &other) { return other.dateTime == dateTime; }
 
         Context *context; // to notify widgets when date/time changes
-        bool isdirty;     // ride data has changed and needs saving
-        bool isstale;     // metric data is out of date and needs recomputing
         bool isedit;      // is being edited at the moment
         bool skipsave;    // on exit we don't save the state to force rebuild at startup
 
@@ -172,24 +157,8 @@ class RideItem : public QObject
 
         ~RideItem();
 
-        // state
-        void setDirty(bool);
-        bool isDirty() { return isdirty; }
-        bool checkStale(); // check if we need to refresh
-        bool isStale() { return isstale; }
-
-        // Activity linking methods
-        QString getLinkedFileName() const;
-        void setLinkedFileName(const QString &fileName);
-        void clearLinkedFileName();
-        bool hasLinkedActivity() const;
-
-        // refresh when stale
-        void refresh();
-
         // get/set
         void setFileName(QString, QString);
-        void setStartTime(QDateTime);
 
         // sorting
         bool operator<(RideItem right) const { return dateTime < right.dateTime; }
@@ -201,4 +170,4 @@ class RideItem : public QObject
 Q_DECLARE_OPAQUE_POINTER(RideItem*);
 Q_DECLARE_METATYPE(RideItem*)
 
-#endif // _GC_RideItem_h
+#endif // _CK_RideItem_h

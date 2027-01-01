@@ -25,11 +25,11 @@ moc_*
 qrc_application.cpp
 qrc_RideWindow.cpp
 .qmake.stash
-goldencheetah_plugin_import.cpp
+cheetahkit_plugin_import.cpp
 
 #coverity
 cov-int/*
-GoldenCheetah.tgz
+CheetahKit.tgz
 
 # ignore other object files
 *.o
@@ -47,9 +47,9 @@ antlog.bin
 Makefile
 
 # ignore executables
-GoldenCheetah
-GoldenCheetah.exe
-GoldenCheetah.app
+CheetahKit
+CheetahKit.exe
+CheetahKit.app
 
 #ignore ctags for vim
 tags

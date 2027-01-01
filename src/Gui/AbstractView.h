@@ -1,24 +1,11 @@
 /*
- * Copyright (c) 2013 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2013 Mark Liversedge (liversedge@gmail.com)
  * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
- * 
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_TabView_h
-#define _GC_TabView_h 1
+#ifndef _CK_TabView_h
+#define _CK_TabView_h 1
 
 #include <QWidget>
 #include <QFont>
@@ -34,13 +21,11 @@
 #include "Settings.h"
 
 class Context;
-class BlankStatePage;
 
 class AbstractView : public QWidget
 {
     Q_OBJECT
 
-    Q_PROPERTY(bool tiled READ isTiled WRITE setTiled USER true)
     Q_PROPERTY(bool selected READ isSelected WRITE setSelected USER true) // make this last always
 
     friend class ::MainWindow;
@@ -55,10 +40,6 @@ class AbstractView : public QWidget
 
         // sidebar
         static QString ourStyleSheet();
-
-        // tiled
-        void setTiled(bool x) { _tiled=x; tileModeChanged(); }
-        bool isTiled() const { return _tiled; }
 
         // load/save perspectives
         void restoreState(bool useDefault = false);
@@ -90,24 +71,13 @@ class AbstractView : public QWidget
         bool importPerspective(const QString& filename);
         void exportPerspective(Perspective *, QString filename);
 
+        ChartSettings* chartsettings;
         AppearanceSettings defaultAppearance; // default state for sidebar etc
-
-    signals:
-
-        void sidebarClosed(); // the user dragged the sidebar closed.
-        void onSelectionChanged();
 
     public slots:
 
-        // interface used by the Tab class - must be implemented by a TabView
-        virtual bool isBlank() = 0;
-        virtual void setRide(RideItem*);
-        virtual void checkBlank();
-
         // can be overriden by the derived class but we provide a working version
-        virtual void sidebarChanged();
-        virtual void tileModeChanged();
-        virtual void selectionChanged();
+        virtual void selectionChanged() = 0;
         virtual void resetLayout(QComboBox *perspectiveSelector);
 
         virtual void addChart(GcWinID id);
@@ -131,7 +101,6 @@ class AbstractView : public QWidget
         QString viewCfgPath; // directory path to the view's configuration
 
         // properties
-        bool _tiled;
         bool _selected;
         bool active;
         bool perspectiveactive;
@@ -144,25 +113,17 @@ class AbstractView : public QWidget
 
         // the perspectives are stacked- charts and their associatated controls
         QStackedWidget *pstack, *cstack;
-        BlankStatePage *blank_;
 
         bool loaded;
 
         // add the widgets to the view
         void setSidebar(QWidget *sidebar);
         void setPages(QStackedWidget *pages);
-        void setBlank(BlankStatePage *blank);
-        BlankStatePage *blank() { return blank_; }
 
         // Support view specific behaviour
         virtual void notifyViewStateRestored();
         virtual void notifyViewPerspectiveAdded(Perspective* page);
-        virtual void notifyViewSidebarChanged() {}
         virtual int getViewSpecificPerspective() { return 0; }
-
-    private slots:
-        void onIdle();
-        void onActive();
 
     private:
         void initialise(const QString& heading);
@@ -200,4 +161,4 @@ protected:
 
 };
 
-#endif // _GC_TabView_h
+#endif // _CK_TabView_h

@@ -1,18 +1,6 @@
- /* Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+/* 
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "Colors.h"
@@ -29,7 +17,7 @@
 
 #ifdef Q_OS_WIN
 #include <windows.h>
-#ifdef GC_HAVE_DWM
+#ifdef CK_HAVE_DWM
 #include "dwmapi.h"
 #endif
 #endif
@@ -70,9 +58,9 @@ int pixelSizeForFont(QFont &font, int height)
 static Themes allThemes;
 
 // Number of configurable metric colors + 1 for sentinel value
-static Colors ColorList[CNUMOFCFGCOLORS+1],
-              LightDefaultColorList[CNUMOFCFGCOLORS+1],
-              DarkDefaultColorList[CNUMOFCFGCOLORS+1];
+static Colors ColorList[CNUMOFCFCKOLORS+1],
+              LightDefaultColorList[CNUMOFCFCKOLORS+1],
+              DarkDefaultColorList[CNUMOFCFCKOLORS+1];
 
 static void copyArray(Colors source[], Colors target[])
 {
@@ -101,17 +89,17 @@ static float windowsDpiScale()
 }
 
 // global
-float GCDPIScale = windowsDpiScale();
+float CKDPIScale = windowsDpiScale();
 #else
-float GCDPIScale = 1.0f;
+float CKDPIScale = 1.0f;
 #endif
 
 // initialization called from constructor to enable translation
-void GCColor::setupColors()
+void CKColor::setupColors()
 {
     // consider removing when we can guarantee extended initialisation support in gcc
     // (c++0x not supported by Qt currently and not planned for 4.8 or 5.0)
-    Colors init[CNUMOFCFGCOLORS+1] = {
+    Colors init[CNUMOFCFCKOLORS+1] = {
         { tr("Chart"), tr("Plot Background"), "COLORPLOTBACKGROUND", QColor(52,52,52) },
         { tr("Chart"), tr("Performance Plot Background"), "COLORRIDEPLOTBACKGROUND", QColor(52,52,52) },
         { tr("Chart"), tr("Trend Plot Background"), "COLORTRENDPLOTBACKGROUND", Qt::black },
@@ -145,7 +133,7 @@ void GCColor::setupColors()
         { tr("Data"), tr("Gear Ratio"), "COLORGEAR", QColor(0xff, 0x90, 0x00) },
         { tr("Data"), tr("Run Vertical Oscillation"), "COLORRVERT", QColor(0xff, 0x90, 0x00) }, // same as garmin connect colors
         { tr("Data"), tr("Run Cadence"), "COLORRCAD", QColor(0xff, 0x90, 0x00) }, // same as garmin connect colors
-        { tr("Data"), tr("Run Ground Contact"), "COLORGCT", QColor(0xff, 0x90, 0x00) }, // same as garmin connect colors
+        { tr("Data"), tr("Run Ground Contact"), "COLORCKT", QColor(0xff, 0x90, 0x00) }, // same as garmin connect colors
         { tr("Data"), tr("Muscle Oxygen (SmO2)"), "COLORSMO2", QColor(0x00, 0x89, 0x77) }, // green same as moxy monitor
         { tr("Data"), tr("Haemoglobin Mass (tHb)"), "COLORTHB", QColor(0xa3,0x44,0x02) },  // brown same as moxy monitor
         { tr("Data"), tr("Oxygenated Haemoglobin (O2Hb)"), "CO2HB", QColor(0xd1,0x05,0x72) },
@@ -207,7 +195,7 @@ void GCColor::setupColors()
         { tr("Data"), tr("Right Torque Effectiveness"), "CRTE", Qt::magenta },
         { tr("Data"), tr("Left Pedal Smoothness"), "CLPS", Qt::cyan },
         { tr("Data"), tr("Right Pedal Smoothness"), "CRPS", Qt::magenta },
-#ifdef GC_HAVE_DWM
+#ifdef CK_HAVE_DWM
         { tr("Gui"), tr("Toolbar and Sidebar"), "CCHROME", QColor(1,1,1) },
 #else
 #ifdef Q_OS_MACOS
@@ -363,7 +351,7 @@ void GCColor::setupColors()
 }
 
 // returns a luminance for a color from 0 (dark) to 255 (very light) 127 is a half way house gray
-double GCColor::luminance(QColor color)
+double CKColor::luminance(QColor color)
 {
     QColor cRGB = color.convertTo(QColor::Rgb);
 
@@ -373,13 +361,13 @@ double GCColor::luminance(QColor color)
            (0.0722f * double(cRGB.blue()));
 }
 
-QColor GCColor::invertColor(QColor bgColor)
+QColor CKColor::invertColor(QColor bgColor)
 {
     if (bgColor==QColor(Qt::darkGray)) return QColor(Qt::white); // darkGray is popular!
-    return GCColor::luminance(bgColor) < 127 ? QColor(Qt::white) : QColor(Qt::black);
+    return CKColor::luminance(bgColor) < 127 ? QColor(Qt::white) : QColor(Qt::black);
 }
 
-QColor GCColor::alternateColor(QColor bgColor)
+QColor CKColor::alternateColor(QColor bgColor)
 {
     //QColor color = QColor::fromHsv(bgColor.hue(), bgColor.saturation() * 2, bgColor.value());
     if (bgColor.value() < 128)
@@ -388,7 +376,7 @@ QColor GCColor::alternateColor(QColor bgColor)
         return QColor(Qt::lightGray);
 }
 
-QColor GCColor::inactiveColor(QColor baseColor, double factor)
+QColor CKColor::inactiveColor(QColor baseColor, double factor)
 {
     QColor gray = baseColor.lightness() < 128 ? QColor(128, 128, 128) : QColor(200, 200, 200);
     return QColor::fromRgbF(
@@ -398,7 +386,7 @@ QColor GCColor::inactiveColor(QColor baseColor, double factor)
     );
 }
 
-QColor GCColor::selectedColor(QColor bgColor)
+QColor CKColor::selectedColor(QColor bgColor)
 {
      // if foreground is white then we're "dark" if it's
      // black the we're "light" so this controls palette
@@ -414,7 +402,7 @@ QColor GCColor::selectedColor(QColor bgColor)
      return bg_select;
 }
 
-QColor GCColor::blendedColor(const QColor &fg, const QColor &bg)
+QColor CKColor::blendedColor(const QColor &fg, const QColor &bg)
 {
     double alpha = fg.alphaF();
     int r = static_cast<int>(std::round(fg.red() * alpha + bg.red() * (1.0 - alpha)));
@@ -423,34 +411,34 @@ QColor GCColor::blendedColor(const QColor &fg, const QColor &bg)
     return QColor(r, g, b);
 }
 
-bool GCColor::isDark(const QColor &color)
+bool CKColor::isDark(const QColor &color)
 {
     return color.lightness() < 127;
 }
 
-bool GCColor::isPaletteDark(const QPalette &palette)
+bool CKColor::isPaletteDark(const QPalette &palette)
 {
     return isDark(palette.color(QPalette::Active, QPalette::Base));
 }
 
-const Colors * GCColor::colorSet()
+const Colors * CKColor::colorSet()
 {
     return ColorList;
 }
 
-const Colors * GCColor::defaultColorSet(bool dark)
+const Colors * CKColor::defaultColorSet(bool dark)
 {
     if (dark) return DarkDefaultColorList;
     else return LightDefaultColorList;
 }
 
-void GCColor::resetColors()
+void CKColor::resetColors()
 {
     copyArray(DarkDefaultColorList, ColorList);
 }
 
 void
-GCColor::readConfig()
+CKColor::readConfig()
 {
     // read in config settings and populate the color table
     for (unsigned int i=0; ColorList[i].name != ""; i++) {
@@ -482,29 +470,29 @@ GCColor::readConfig()
 }
 
 QColor
-GCColor::getColor(int colornum)
+CKColor::getColor(int colornum)
 {
     return ColorList[colornum].color;
 }
 
 void
-GCColor::setColor(int colornum, QColor color)
+CKColor::setColor(int colornum, QColor color)
 {
     ColorList[colornum].color = color;
 }
 
 Themes &
-GCColor::themes()
+CKColor::themes()
 {
     return allThemes;
 }
 
 QString
-GCColor::css(bool ridesummary)
+CKColor::css(bool ridesummary)
 {
-    QColor bgColor = ridesummary ? GColor(CPLOTBACKGROUND) : GColor(CTRENDPLOTBACKGROUND);
-    QColor fgColor = GCColor::invertColor(bgColor);
-    //QColor altColor = GCColor::alternateColor(bgColor); // not yet ?
+    QColor bgColor = ridesummary ? CKolor(CPLOTBACKGROUND) : CKolor(CTRENDPLOTBACKGROUND);
+    QColor fgColor = CKColor::invertColor(bgColor);
+    //QColor altColor = CKColor::alternateColor(bgColor); // not yet ?
 
     return QString("<style> "
                    "html { overflow: auto; }"
@@ -530,7 +518,7 @@ GCColor::css(bool ridesummary)
                    "::-webkit-scrollbar-thumb:hover { background-color: lightGray; } "
                    "::-webkit-scrollbar { width: %5px; background-color: %2; } "
 #endif
-                   "</style> ").arg(GColor(CPLOTMARKER).name())
+                   "</style> ").arg(CKolor(CPLOTMARKER).name())
                                .arg(bgColor.name())
                                .arg(fgColor.name())
                                .arg(5 * dpiXFactor)
@@ -539,27 +527,27 @@ GCColor::css(bool ridesummary)
                                .arg(100 * dpiXFactor);
 }
 QPalette
-GCColor::palette()
+CKColor::palette()
 {
     // make it to order, to reflect current config
     QPalette palette;
-    palette.setBrush(QPalette::Window, QBrush(GColor(CPLOTBACKGROUND)));
-    palette.setBrush(QPalette::Base, QBrush(GColor(CPLOTBACKGROUND)));
-    palette.setColor(QPalette::WindowText, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
-    palette.setColor(QPalette::Text, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
-    palette.setColor(QPalette::Normal, QPalette::Window, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
+    palette.setBrush(QPalette::Window, QBrush(CKolor(CPLOTBACKGROUND)));
+    palette.setBrush(QPalette::Base, QBrush(CKolor(CPLOTBACKGROUND)));
+    palette.setColor(QPalette::WindowText, CKColor::invertColor(CKolor(CPLOTBACKGROUND)));
+    palette.setColor(QPalette::Text, CKColor::invertColor(CKolor(CPLOTBACKGROUND)));
+    palette.setColor(QPalette::Normal, QPalette::Window, CKColor::invertColor(CKolor(CPLOTBACKGROUND)));
 
     return palette;
 }
 
 QString
-GCColor::stylesheet(bool train)
+CKColor::stylesheet(bool train)
 {
     // make it to order to reflect current config
-    QColor bgColor = train ? GColor(CTRAINPLOTBACKGROUND) : GColor(CPLOTBACKGROUND);
-    QColor fgColor = GCColor::invertColor(bgColor);
+    QColor bgColor = train ? CKolor(CTRAINPLOTBACKGROUND) : CKolor(CPLOTBACKGROUND);
+    QColor fgColor = CKColor::invertColor(bgColor);
     QColor bgSelColor = selectedColor(bgColor);
-    QColor fgSelColor = GCColor::invertColor(bgSelColor);
+    QColor fgSelColor = CKColor::invertColor(bgSelColor);
     return QString("QTreeView { color: %2; background-color: %1; }"
                    "QTreeView::item:hover { color: black; background-color: lightGray; }"
                    "QTreeView::item:selected { color: %4; background-color: %3; }"
@@ -577,15 +565,15 @@ GCColor::stylesheet(bool train)
 // setup a linearGradient for the metallic backgrounds used on things like
 // the toolbar, sidebar handles and so on
 QLinearGradient
-GCColor::linearGradient(int size, bool, bool)
+CKColor::linearGradient(int size, bool, bool)
 {
     QLinearGradient returning;
-    QColor color = GColor(CCHROME);
+    QColor color = CKolor(CCHROME);
 
 //
 // The DWM api is how the MS windows color settings should be accessed
 //
-#ifdef GC_HAVE_DWM
+#ifdef CK_HAVE_DWM
 
     if (color == QColor(1,1,1)) { // use system default, user hasn't changed
 
@@ -613,7 +601,7 @@ GCColor::linearGradient(int size, bool, bool)
 }
 
 void
-GCColor::dumpColors()
+CKColor::dumpColors()
 {
     for(unsigned int i=0; ColorList[i].name != ""; i++) {
         fprintf(stderr, "ColorList[%d].color = QColor(%d,%d,%d); // %d:%s\n", i, ColorList[i].color.red(),ColorList[i].color.green(),ColorList[i].color.blue(),
@@ -622,7 +610,7 @@ GCColor::dumpColors()
 }
 
 QStringList
-GCColor::getConfigKeys() {
+CKColor::getConfigKeys() {
 
     QStringList result;
     for (unsigned int i=0; ColorList[i].name != ""; i++) {
@@ -665,7 +653,7 @@ standardColor
         QColor(189,108,90)
     };
 
-    if (GCColor::luminance(GColor(CPLOTBACKGROUND)) < 127) {
+    if (CKColor::luminance(CKolor(CPLOTBACKGROUND)) < 127) {
         return darkThemeColors[index % darkThemeColors.size()];
     } else {
         return lightThemeColors[index % lightThemeColors.size()];
@@ -926,7 +914,7 @@ Themes::Themes()
 
 }
 
-QColor GCColor::getThemeColor(const ColorTheme& theme, int colorIdx)
+QColor CKColor::getThemeColor(const ColorTheme& theme, int colorIdx)
 {
     QColor color;
 
@@ -1042,7 +1030,7 @@ QColor GCColor::getThemeColor(const ColorTheme& theme, int colorIdx)
 }
 
 QColor
-GCColor::getSuccessColor(const QPalette &palette)
+CKColor::getSuccessColor(const QPalette &palette)
 {
     if (isPaletteDark(palette)) {
         return QColor("#4CAF50");
@@ -1051,10 +1039,10 @@ GCColor::getSuccessColor(const QPalette &palette)
 }
 
 void
-GCColor::applyTheme(int index)
+CKColor::applyTheme(int index)
 {
     // now get the theme selected
-    ColorTheme theme = GCColor::themes().themes[index];
+    ColorTheme theme = CKColor::themes().themes[index];
 
     for (int i=0; ColorList[i].name != ""; i++) {
 
@@ -1185,7 +1173,7 @@ QPixmap
 svgOnBackground
 (const QString& file, const QSize &size, int margin, const QColor &bg, int radius)
 {
-    QColor fg(GCColor::invertColor(bg));
+    QColor fg(CKColor::invertColor(bg));
     QPixmap svgPixmap = svgAsColoredPixmap(file, size, margin, fg);
 
     QPixmap pixmap(svgPixmap.size());
@@ -1232,7 +1220,7 @@ newQFormLayout
 {
     QFormLayout *form = new QFormLayout(parent);
     form->setFormAlignment(Qt::AlignHCenter | Qt::AlignTop);
-    if (appsettings->value(nullptr, GC_MAC_FORMS, true).toBool()) {
+    if (appsettings->value(nullptr, CK_MAC_FORMS, true).toBool()) {
         form->setRowWrapPolicy(QFormLayout::DontWrapRows);
         form->setFieldGrowthPolicy(QFormLayout::ExpandingFieldsGrow);
         form->setFormAlignment(Qt::AlignHCenter | Qt::AlignTop);

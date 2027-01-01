@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2024 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2024 Joachim Kohlhammer (joachim.kohlhammer@gmx.de)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "SplashScreen.h"
@@ -28,11 +15,9 @@
 #include <QScreen>
 
 #include "Colors.h"
+#include "Version.h"
 
 #define SHOW_BOX 0 // 1 shows labels background (useful for fitting)
-
-#define VERSION_STRING "1.0"
-#define VERSION_LATEST 1001
 
 SplashScreen::SplashScreen
 ()
@@ -50,7 +35,7 @@ SplashScreen::SplashScreen
     int msgWidth = versionWidth;
     int msgHeight = 14;
     const QString svgPath(":images/splashscreen.svg");
-    const QString version = QString(tr("%1 - build %2")).arg(VERSION_STRING).arg(VERSION_LATEST);
+    const QString version = QString(tr("%1 - build %2")).arg(VERSION_STRING).arg(BUILD_NUMBER);
 
     setAttribute(Qt::WA_TranslucentBackground);
 

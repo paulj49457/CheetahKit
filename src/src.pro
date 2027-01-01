@@ -28,7 +28,7 @@ TEMPLATE = app
 TARGET = CheetahKit
 
 !isEmpty(APP_NAME) { TARGET = $${APP_NAME} }
-CONFIG(debug, debug|release) { QMAKE_CXXFLAGS += -DGC_DEBUG }
+CONFIG(debug, debug|release) { QMAKE_CXXFLAGS += -DCK_DEBUG }
 
 
 ###========================================================================
@@ -54,23 +54,6 @@ QMAKE_CFLAGS_ISYSTEM =
 INCLUDEPATH +=   ../contrib/qtsolutions/json
 
 DEFINES += QXT_STATIC
-
-# to make sure we are toolchain neutral we NEVER refer to a lib
-# via file extensions .lib or .a in src.pro unless the section is
-# platform specific. Instead we use directives -Ldir and -llib
-win32 {
-    #QWT is configured to build 2 libs (release/debug) on win32 (see qwtbuild.pri)
-    CONFIG(release, debug|release){
-    LIBS += -L$${PWD}/../qwt/lib -lqwt
-    }
-    CONFIG(debug, debug|release) {
-    LIBS += -L$${PWD}/../qwt/lib -lqwtd
-    }
-
-} else {
-    #QWT is configured to build 1 lib for all other OS (see qwtbuild.pri)
-    LIBS += -L$${PWD}/../qwt/lib -lqwt
-}
 
 # compress and math libs must be defined in ckconfig.pri
 # if they're not part of the QT include
@@ -135,43 +118,11 @@ macx {
 
 
 # X11
-if (defined(GC_WANT_X11)) {
+if (defined(CK_WANT_X11)) {
     LIBS += -lX11
 }
 
-###=================
-### LANGUAGE SUPPORT
-###=================
 
-TRANSLATIONS = Resources/translations/gc_en.ts \
-               Resources/translations/gc_fr.ts \
-               Resources/translations/gc_ja.ts \
-               Resources/translations/gc_it.ts \
-               Resources/translations/gc_pt-br.ts \
-               Resources/translations/gc_de.ts \
-               Resources/translations/gc_cs.ts \
-               Resources/translations/gc_es.ts \
-               Resources/translations/gc_pt.ts \
-               Resources/translations/gc_ru.ts \
-               Resources/translations/gc_zh-cn.ts \
-               Resources/translations/gc_zh-tw.ts \
-               Resources/translations/gc_nl.ts \
-               Resources/translations/gc_sv.ts
-
-# need lrelease to generate qm files
-isEmpty(QMAKE_LRELEASE) {
-    win32:QMAKE_LRELEASE = $$[QT_INSTALL_BINS]\\lrelease.exe
-    else:QMAKE_LRELEASE = $$[QT_INSTALL_BINS]/lrelease
-}
-
-# how to run lrelease
-isEmpty(TS_DIR):TS_DIR = $${PWD}/Resources/translations
-TSQM.name = lrelease ${QMAKE_FILE_IN}
-TSQM.input = TRANSLATIONS
-TSQM.output = $$TS_DIR/${QMAKE_FILE_BASE}.qm
-TSQM.commands = $$QMAKE_LRELEASE ${QMAKE_FILE_IN} -qm $$TS_DIR/${QMAKE_FILE_BASE}.qm
-TSQM.CONFIG = no_link target_predeps
-QMAKE_EXTRA_COMPILERS += TSQM
 
 ###==========
 ### RESOURCES
@@ -201,7 +152,7 @@ RESOURCES = $${PWD}/Resources/application.qrc
 QT += charts opengl
 
 # Dashboard uses qt charts, so needs at least Qt 5.7
-DEFINES += GC_HAVE_OVERVIEW
+DEFINES += CK_HAVE_OVERVIEW
 HEADERS += Gui/ChartSpace.h Charts/OverviewItems.h Charts/Overview.h Charts/OverviewWindows.h
 SOURCES += Gui/ChartSpace.cpp Charts/OverviewItems.cpp Charts/Overview.cpp Charts/OverviewWindows.cpp
 
@@ -240,10 +191,9 @@ HEADERS += Core/Athlete.h Core/Context.h \
 # GUI components
 HEADERS += Gui/AboutDialog.h Gui/AbstractView.h Gui/ColorButton.h \
            Gui/Colors.h Gui/ConfigDialog.h Gui/GcToolBar.h Gui/GcWindowLayout.h \
-           Gui/GcWindowRegistry.h Gui/HelpWhatsThis.h Gui/HelpWindow.h \
-           Gui/MainWindow.h Gui/Pages.h \
+           Gui/GcWindowRegistry.h Gui/MainWindow.h Gui/Pages.h \
            Gui/AddTileWizard.h Gui/Perspective.h Gui/Perspectives.h \
-           Gui/SplashScreen.h Gui/StyledItemDelegates.h Gui/ActionButtonBox.h
+           Gui/SplashScreen.h
 
 # metrics and models
 HEADERS += Metrics/RideMetadata.h Metrics/RideMetric.h Metrics/SpecialFields.h
@@ -273,10 +223,9 @@ SOURCES += Core/Athlete.cpp Core/Context.cpp \
 ## GUI Elements and Dialogs
 SOURCES += Gui/AboutDialog.cpp Gui/AbstractView.cpp Gui/ColorButton.cpp \
            Gui/Colors.cpp Gui/ConfigDialog.cpp Gui/GcToolBar.cpp Gui/GcWindowLayout.cpp \
-           Gui/GcWindowRegistry.cpp Gui/HelpWhatsThis.cpp Gui/HelpWindow.cpp \
-           Gui/MainWindow.cpp Gui/Pages.cpp \
+           Gui/GcWindowRegistry.cpp Gui/MainWindow.cpp Gui/Pages.cpp \
            Gui/AddTileWizard.cpp Gui/Perspective.cpp Gui/Perspectives.cpp \
-           Gui/SplashScreen.cpp Gui/StyledItemDelegates.cpp Gui/ActionButtonBox.cpp
+           Gui/SplashScreen.cpp
 
 ## Models and Metrics
 SOURCES += Metrics/RideMetadata.cpp Metrics/RideMetric.cpp Metrics/SpecialFields.cpp

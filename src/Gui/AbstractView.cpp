@@ -1,28 +1,14 @@
 /*
- * Copyright (c) 2013 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2013 Mark Liversedge (liversedge@gmail.com)
  * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "AbstractView.h"
 #include "Context.h"
 #include "Athlete.h"
-#include "rideCache.h"
+#include "RideCache.h"
 #include "RideItem.h"
-#include "BlankState.h"
 #include "Perspective.h"
 #include "GcWindowRegistry.h"
 #include "MainWindow.h"
@@ -56,13 +42,11 @@ AbstractView::AbstractView(Context *context, const QString& viewsInternalName, c
 void
 AbstractView::initialise(const QString&)
 {
-    _tiled = false;
     _selected = false;
     active = false;
     perspectiveactive = false;
     stack = NULL;
     perspective_ = NULL;
-    blank_ = NULL;
     loaded = false;
 
     defaultAppearance= GSettings::defaultAppearanceSettings();
@@ -88,12 +72,6 @@ AbstractView::~AbstractView()
 
     foreach(Perspective *p, perspectives_) delete p;
     perspectives_.clear();
-}
-
-// generally this gets overriden by the view
-void
-AbstractView::setRide(RideItem*ride)
-{
 }
 
 void
@@ -191,13 +169,13 @@ AbstractView::ourStyleSheet()
            "}"
            "QTableWidget::item:hover { color: black; background: lightGray; }"
            "QTreeView::item:hover { color: black; background: lightGray; }"
-           "").arg(GColor(CPLOTBACKGROUND).name())
-            .arg(GColor(CPLOTGRID).name())
-            .arg(GCColor::alternateColor(GColor(CPLOTBACKGROUND)).name())
+           "").arg(CKolor(CPLOTBACKGROUND).name())
+            .arg(CKolor(CPLOTGRID).name())
+            .arg(CKColor::alternateColor(CKolor(CPLOTBACKGROUND)).name())
             .arg(8 * dpiXFactor) // width
             .arg(4 * dpiXFactor) // border radius
-            .arg(GColor(CPLOTMARKER).name())
-            .arg(GCColor::invertColor(GColor(CPLOTBACKGROUND)).name())
+            .arg(CKolor(CPLOTMARKER).name())
+            .arg(CKColor::invertColor(CKolor(CPLOTBACKGROUND)).name())
             ;
 }
 
@@ -281,7 +259,7 @@ AbstractView::restoreState(bool useDefault)
 
     if (restored.count() == 0) {
         // MUST have at least one perspective
-        restored << getViewsPerspective("empty");
+        restored << getViewsPerspective("Legacy");
     }
 
     // initialise them
@@ -409,31 +387,8 @@ AbstractView::setPages(QStackedWidget *pages)
 }
 
 void 
-AbstractView::dragEvent(bool x)
+AbstractView::dragEvent(bool)
 {
-}
-
-void
-AbstractView::setBlank(BlankStatePage *blank)
-{
-    blank_ = blank;
-    blank->hide();
-    stack->insertWidget(1, blank); // blank state always at index 1
-
-    // and when stuff happens lets check
-    connect(blank, SIGNAL(closeClicked()), this, SLOT(checkBlank()));
-    if (context != nullptr) {
-        connect(context, SIGNAL(rideAdded(RideItem*)), this, SLOT(checkBlank()));
-        connect(context, SIGNAL(rideDeleted(RideItem*)), this, SLOT(checkBlank()));
-        connect(context, SIGNAL(configChanged(qint32)), this, SLOT(checkBlank()));
-    }
-}
-
-
-void
-AbstractView::sidebarChanged()
-{
- 
 }
 
 void
@@ -489,51 +444,12 @@ AbstractView::perspectiveSelected(int index)
         pstack->show();
         cstack->show();
 
-        // set tiled status for this view so MainWindow::toggleStyle works appropriately
-        _tiled = perspective_->currentStyle == 2 ? true : false;
-
         setUpdatesEnabled(true);
     }
 }
 
-
 void
-AbstractView::tileModeChanged()
-{
-
-}
-
-void
-AbstractView::selectionChanged()
-{
-    // we got selected..
-    if (isSelected()) {
-
-        // or do we need to show blankness?
-        if (isBlank() && blank_ && perspective_ && blank_->canShow()) {
-
-            blank()->show();
-
-            stack->setCurrentIndex(1);
-
-        } else if (blank_ && perspective_) {
-
-            blank()->hide();
-
-            emit onSelectionChanged(); // give view a chance to prepare
-            page()->selected(); // select the view
-
-            stack->setCurrentIndex(0);
-        }
-    } else {
-
-        emit onSelectionChanged(); // give view a chance to clear
-
-    }
-}
-
-void
-AbstractView::resetLayout( QComboBox *perspectiveSelector)
+AbstractView::resetLayout( QComboBox *)
 {
 }
 
@@ -541,22 +457,6 @@ void
 AbstractView::addChart(GcWinID id)
 {
     if (perspective_) perspective_->appendChart(id);
-}
-
-void
-AbstractView::checkBlank()
-{
-    if (loaded) selectionChanged(); // run through the code again
-}
-
-void
-AbstractView::onIdle()
-{
-}
-
-void
-AbstractView::onActive()
-{
 }
 
 //
@@ -580,7 +480,7 @@ bool ViewParser::endElement( const QString&, const QString&, const QString &qNam
         // one we just did needs resolving translate the charts and add to the perspective
 
         // are we english language?
-        QVariant lang = appsettings->value(NULL, GC_LANG, QLocale::system().name());
+        QVariant lang = appsettings->value(NULL, CK_LANG, QLocale::system().name());
         bool english = lang.toString().startsWith("en") ? true : false;
 
         // translate the metrics, but only if the built-in "default.XML"s are read (and only for LTM charts)

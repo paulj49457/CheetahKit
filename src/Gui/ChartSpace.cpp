@@ -1,19 +1,7 @@
 /*
- * Copyright (c) 2020 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2020 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com> 
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "ChartSpace.h"
@@ -129,8 +117,6 @@ ChartSpace::addItem(int order, int column, int span, int deep, ChartSpaceItem *i
     item->column = column;
     item->deep = deep;
     items.append(item);
-    if (scope&OverviewScope::ANALYSIS && currentRideItem) item->setData(currentRideItem);
-    if (scope&(OverviewScope::TRENDS | OverviewScope::PLAN)) item->setDateRange(currentDateRange);
 }
 
 void
@@ -353,7 +339,7 @@ ChartSpaceItem::underMouse()
 void
 ChartSpaceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt, QWidget *widget) {
 
-    if (drag) painter->setBrush(QBrush(GColor(CPLOTMARKER)));
+    if (drag) painter->setBrush(QBrush(CKolor(CPLOTMARKER)));
     else painter->setBrush(RGBColor(color()));
 
     QPainterPath path;
@@ -361,11 +347,11 @@ ChartSpaceItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *opt, QW
     painter->setPen(Qt::NoPen);
     //painter->fillPath(path, brush.color());
     painter->drawPath(path);
-    painter->setPen(GColor(CPLOTGRID));
+    painter->setPen(CKolor(CPLOTGRID));
     //XXXpainter->drawLine(QLineF(0,ROWHEIGHT*2,geometry().width(),ROWHEIGHT*2));
     //painter->fillRect(QRectF(0,0,geometry().width()+1,geometry().height()+1), brush);
     //titlefont.setWeight(QFont::Bold);
-    if (GCColor::luminance(RGBColor(color())) < 127) painter->setPen(QColor(200,200,200));
+    if (CKColor::luminance(RGBColor(color())) < 127) painter->setPen(QColor(200,200,200));
     else painter->setPen(QColor(70,70,70));
 
     painter->setFont(parent->titlefont);
@@ -681,7 +667,7 @@ ChartSpace::updateGeometry()
             group->addAnimation(animation);
         } else if (item.invisible) {
             if (landingzone == nullptr) {
-                QColor bgColor = GColor(CCARDBACKGROUND);
+                QColor bgColor = CKolor(CCARDBACKGROUND);
                 bgColor.setAlpha(200);
                 QPen pen(bgColor);
                 pen.setWidth(10 * dpiXFactor);
@@ -704,11 +690,11 @@ ChartSpace::updateGeometry()
 void
 ChartSpace::configChanged(qint32 why)
 {
-    grayConfig = colouredIconFromPNG(configIcon, GColor(COVERVIEWBACKGROUND).lighter(75));
+    grayConfig = colouredIconFromPNG(configIcon, CKolor(COVERVIEWBACKGROUND).lighter(75));
     whiteConfig = colouredIconFromPNG(configIcon, QColor(100,100,100));
     accentConfig = colouredIconFromPNG(configIcon, QColor(150,150,150));
 
-    grayEdit = colouredIconFromPNG(editIcon, GColor(COVERVIEWBACKGROUND).lighter(75));
+    grayEdit = colouredIconFromPNG(editIcon, CKolor(COVERVIEWBACKGROUND).lighter(75));
     whiteEdit = colouredIconFromPNG(editIcon, QColor(100, 100, 100));
     accentEdit = colouredIconFromPNG(editIcon, QColor(150, 150, 150));
 
@@ -724,32 +710,32 @@ ChartSpace::configChanged(qint32 why)
     tinyfont.setPixelSize(pixelSizeForFont(smallfont, ROWHEIGHT*0.5f));
     tinyfont.setHintingPreference(QFont::HintingPreference::PreferNoHinting);
 
-    setProperty("color", GColor(COVERVIEWBACKGROUND));
-    view->setBackgroundBrush(QBrush(GColor(COVERVIEWBACKGROUND)));
-    scene->setBackgroundBrush(QBrush(GColor(COVERVIEWBACKGROUND)));
+    setProperty("color", CKolor(COVERVIEWBACKGROUND));
+    view->setBackgroundBrush(QBrush(CKolor(COVERVIEWBACKGROUND)));
+    scene->setBackgroundBrush(QBrush(CKolor(COVERVIEWBACKGROUND)));
     scrollbar->setStyleSheet(AbstractView::ourStyleSheet());
 
     // text edit colors
     QPalette palette;
-    palette.setColor(QPalette::Window, GColor(COVERVIEWBACKGROUND));
+    palette.setColor(QPalette::Window, CKolor(COVERVIEWBACKGROUND));
 
     // only change base if moved away from white plots
     // which is a Mac thing
 #ifndef Q_OS_MACOS
-    if (GColor(COVERVIEWBACKGROUND) != Qt::white)
+    if (CKolor(COVERVIEWBACKGROUND) != Qt::white)
 #endif
     {
-        //palette.setColor(QPalette::Base, GCColor::alternateColor(GColor(CTRAINPLOTBACKGROUND)));
-        palette.setColor(QPalette::Base, GColor(COVERVIEWBACKGROUND));
-        palette.setColor(QPalette::Window, GColor(COVERVIEWBACKGROUND));
+        //palette.setColor(QPalette::Base, CKColor::alternateColor(CKolor(CTRAINPLOTBACKGROUND)));
+        palette.setColor(QPalette::Base, CKolor(COVERVIEWBACKGROUND));
+        palette.setColor(QPalette::Window, CKolor(COVERVIEWBACKGROUND));
     }
 
 #ifndef Q_OS_MACOS // the scrollers appear when needed on Mac, we'll keep that
     //code->setStyleSheet(TabView::ourStyleSheet());
 #endif
 
-    palette.setColor(QPalette::WindowText, GCColor::invertColor(GColor(COVERVIEWBACKGROUND)));
-    palette.setColor(QPalette::Text, GCColor::invertColor(GColor(COVERVIEWBACKGROUND)));
+    palette.setColor(QPalette::WindowText, CKColor::invertColor(CKolor(COVERVIEWBACKGROUND)));
+    palette.setColor(QPalette::Text, CKColor::invertColor(CKolor(COVERVIEWBACKGROUND)));
     //code->setPalette(palette);
 
     foreach(ChartSpaceItem *item, items) item->configChanged(why);
@@ -1446,8 +1432,8 @@ ChartSpaceItem::clicked()
     if (isVisible()) hide();
     else show();
 
-    //if (brush.color() == GColor(CChartSpaceItemBACKGROUND)) brush.setColor(Qt::red);
-    //else brush.setColor(GColor(CChartSpaceItemBACKGROUND));
+    //if (brush.color() == CKolor(CChartSpaceItemBACKGROUND)) brush.setColor(Qt::red);
+    //else brush.setColor(CKolor(CChartSpaceItemBACKGROUND));
 
     update(geometry());
 }

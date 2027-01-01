@@ -1,31 +1,18 @@
 /*
- * Copyright (c) Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_GoldenCheetah_h
-#define _GC_GoldenCheetah_h
+#ifndef _CK_CheetahKit_h
+#define _CK_CheetahKit_h
+
 class GcWindow;
 class Context;
 class Perspective;
 
 #define G_OBJECT
-//#define G_OBJECT Q_PROPERTY(QString instanceName READ instanceName WRITE setInstanceName)
-//#define setInstanceName(x) setProperty("instanceName", x)
-#define myRideItem property("ride").value<RideItem*>()
+
 #define myDateRange property("dateRange").value<DateRange>()
 #define myPerspective property("perspective").value<Perspective*>()
 
@@ -64,10 +51,6 @@ private:
     Q_PROPERTY(GcWinID type READ type WRITE setType) // not a user modifiable property
     Q_PROPERTY(Perspective *perspective READ getPerspective WRITE setPerspective USER false)
 
-    // each window has an instance name - default set
-    // by the widget constructor but overide from layou manager
-    //Q_PROPERTY(QString instanceName READ instanceName WRITE _setInstanceName USER true)
-
     // controls are updated by widget when it is constructed
     Q_PROPERTY(QWidget* controls READ controls WRITE setControls NOTIFY controlsChanged)
 
@@ -75,10 +58,6 @@ private:
     // the layout manager
     Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged USER true)
     Q_PROPERTY(QString subtitle READ subtitle WRITE setSubTitle NOTIFY subtitleChanged USER true)
-
-    // the ride to plot - not set by the widget but
-    // informed by the layout manager
-    Q_PROPERTY(RideItem* ride READ rideItem WRITE setRideItem NOTIFY rideItemChanged)
 
     // all charts have a date range, they don't all implement it
     Q_PROPERTY(DateRange dateRange READ dateRange WRITE setDateRange NOTIFY dateRangeChanged)
@@ -90,7 +69,6 @@ private:
     // can be resized
     Q_PROPERTY(int style READ style WRITE setStyle USER true NOTIFY styleChanged)
     Q_PROPERTY(bool resizable READ resizable WRITE setResizable USER true)
-    Q_PROPERTY(bool gripped READ gripped WRITE setGripped)
 
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged USER false)
     QColor _color;
@@ -107,7 +85,6 @@ private:
     double _widthFactor;
     double _heightFactor;
     bool _resizable;
-    bool _gripped;
     int _style = 0;
     bool _noevents; // don't work with events
     Perspective *_perspective;
@@ -187,8 +164,6 @@ public:
     bool resizable() const;
 
     void moveEvent(QMoveEvent *) override; // we trap move events to ungrab during resize
-    void setGripped(bool);
-    bool gripped() const;
 
     int style() const { return _style; }
     void setStyle(int x) { if (_style != x) {_style = x; emit styleChanged(x); }}
@@ -299,4 +274,4 @@ public Q_SLOTS:
     void colorChanged(QColor);
 };
 
-#endif
+#endif // CheetahKit

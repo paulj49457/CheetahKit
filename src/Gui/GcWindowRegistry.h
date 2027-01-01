@@ -1,23 +1,11 @@
 /*
- * Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_GcWindowRegistry_h
-#define _GC_GcWindowRegistry_h
+#ifndef _CK_GcWindowRegistry_h
+#define _CK_GcWindowRegistry_h
 
 #include "CheetahKit.h"
 #include <QApplication>
@@ -34,7 +22,7 @@ enum gcwinid {
 typedef enum GcWindowTypes::gcwinid GcWinID;
 Q_DECLARE_METATYPE(GcWinID)
 
-// the GcViewType represents both the view type in GC code and due its unique
+// the GcViewType represents both the view type in CK code and due its unique
 // bit values it can be used as for defining a window's view relevance mask.
 enum class GcViewType : unsigned int {
     NO_VIEW_SET =    0x00,

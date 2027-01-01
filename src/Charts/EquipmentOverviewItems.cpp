@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2025 Paul Johnson (paulj49457@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 
@@ -51,9 +38,11 @@ EquipmentOverviewItemConfig::EquipmentOverviewItemConfig(ChartSpaceItem* item) :
     // Insert the fields between the default title & background colour button
     int insertRow = 1;
 
+    QString eqMetadataLink = appsettings->value(NULL, CK_SETTINGS_METADATA_LINK, "").toString();
+
     // Create EquipmentLink field completer
     foreach(FieldDefinition field, GlobalContext::context()->rideMetadata->getFields()) {
-        if (field.name == "EquipmentLink") {
+        if (field.name == eqMetadataLink) {
 
             eqLinkCompleter = field.getCompleter(this, nullptr);
             break;
@@ -75,18 +64,18 @@ EquipmentOverviewItemConfig::EquipmentOverviewItemConfig(ChartSpaceItem* item) :
         connect(displaytotal, &QComboBox::currentIndexChanged, this, &EquipmentOverviewItemConfig::dataChanged);
         layout->insertRow(insertRow++, tr("Display Total"), displaytotal);
 
-        nonGCDistance = new QLineEdit();
-        nonGCDistance->setValidator(eqValidator);
-        connect(nonGCDistance, &QLineEdit::textChanged, this, &EquipmentOverviewItemConfig::dataChanged);
-        layout->insertRow(insertRow++, tr("Manual dst"), nonGCDistance);
+        nonCKDistance = new QLineEdit();
+        nonCKDistance->setValidator(eqValidator);
+        connect(nonCKDistance, &QLineEdit::textChanged, this, &EquipmentOverviewItemConfig::dataChanged);
+        layout->insertRow(insertRow++, tr("Manual dst"), nonCKDistance);
 
-        nonGCElevation = new QLineEdit();
-        nonGCElevation->setValidator(eqValidator);
-        connect(nonGCElevation, &QLineEdit::textChanged, this, &EquipmentOverviewItemConfig::dataChanged);
-        layout->insertRow(insertRow++, tr("Manual elev"), nonGCElevation);
+        nonCKElevation = new QLineEdit();
+        nonCKElevation->setValidator(eqValidator);
+        connect(nonCKElevation, &QLineEdit::textChanged, this, &EquipmentOverviewItemConfig::dataChanged);
+        layout->insertRow(insertRow++, tr("Manual elev"), nonCKElevation);
 
         eqTimeWindows = new QTableWidget(0, 5);
-        QStringList headers = (QStringList() << tr("EquipmentLink") << tr("Start") << tr("Start Date") << tr("End") << tr("End Date"));
+        QStringList headers = (QStringList() << tr("Metadata Link") << tr("Start") << tr("Start Date") << tr("End") << tr("End Date"));
         eqTimeWindows->setHorizontalHeaderLabels(headers);
         eqTimeWindows->setColumnWidth(1, 40 * dpiXFactor);
         eqTimeWindows->setColumnWidth(2, 90 * dpiXFactor);
@@ -105,8 +94,8 @@ EquipmentOverviewItemConfig::EquipmentOverviewItemConfig(ChartSpaceItem* item) :
         layout->insertRow(insertRow++, "History", eqTimeWindows);
 
         QHBoxLayout* buttonRow = new QHBoxLayout();
-        QPushButton *addEqLink = new QPushButton("Add EquipmentLink");
-        QPushButton *removeEqLink = new QPushButton("Remove EquipmentLink");
+        QPushButton *addEqLink = new QPushButton("Add Metadata Link");
+        QPushButton *removeEqLink = new QPushButton("Remove Metadata Link");
         buttonRow->addWidget(addEqLink);
         connect(addEqLink, &QPushButton::clicked, this, &EquipmentOverviewItemConfig::addEqLinkRow);
         buttonRow->addWidget(removeEqLink);
@@ -148,11 +137,7 @@ EquipmentOverviewItemConfig::EquipmentOverviewItemConfig(ChartSpaceItem* item) :
         eqLinkName = new QLineEdit();
         if (eqLinkCompleter) eqLinkName->setCompleter(eqLinkCompleter);
         connect(eqLinkName, &QLineEdit::textChanged, this, &EquipmentOverviewItemConfig::dataChanged);
-        layout->insertRow(insertRow++, tr("EquipmentLink"), eqLinkName);
-
-        eqCheckBox = new QCheckBox();
-        connect(eqCheckBox, &QCheckBox::checkStateChanged, this, &EquipmentOverviewItemConfig::dataChanged);
-        layout->insertRow(insertRow++, tr("Show Athlete's Activities"), eqCheckBox);
+        layout->insertRow(insertRow++, tr("Metadata Link"), eqLinkName);
     }
 
     if (item->type == OverviewItemType::EQ_HISTORY) {
@@ -225,11 +210,11 @@ EquipmentOverviewItemConfig::setWidgets()
         EqItem* mi = static_cast<EqItem*>(static_cast<EquipmentItem*>(item)->getAbsEqItem());
 
         displaytotal->setCurrentIndex(mi->displayTotalDistance() ? 1 : 0);
-        nonGCDistance->setText(QString::number(mi->getNonGCDistance(), 'f', EQ_DECIMAL_PRECISION));
+        nonCKDistance->setText(QString::number(mi->getNonCKDistance(), 'f', EQ_DECIMAL_PRECISION));
 
-        nonGCElevation->setText(QString::number(mi->getNonGCElevation(), 'f', EQ_DECIMAL_PRECISION));
+        nonCKElevation->setText(QString::number(mi->getNonCKElevation(), 'f', EQ_DECIMAL_PRECISION));
         replaceElevation->setText(QString::number(mi->getRepElevation(), 'f', EQ_DECIMAL_PRECISION));
-        layout->setRowVisible(nonGCElevation, showEqItemElevationWids);
+        layout->setRowVisible(nonCKElevation, showEqItemElevationWids);
         layout->setRowVisible(replaceElevation, showEqItemElevationWids);
         replaceDistance->setText(QString::number(mi->getRepDistance(), 'f', EQ_DECIMAL_PRECISION));
         replaceDateSet->setText((mi->getRepDateSet()) ? "reset" : "set");
@@ -266,7 +251,6 @@ EquipmentOverviewItemConfig::setWidgets()
     {
         EqSummary* mi = static_cast<EqSummary*>(static_cast<EquipmentSummary*>(item)->getAbsEqItem());
         eqLinkName->setText(mi->getEqLinkName());
-        eqCheckBox->setChecked(mi->showActivitiesPerAthlete_);
     }
     break;
 
@@ -475,8 +459,8 @@ EquipmentOverviewItemConfig::dataChanged()
         mi->xmlTileName_ = name->text();
 
         mi->setDisplayTotalDistance(displaytotal->currentIndex() ? true : false);
-        mi->setNonGCDistance(nonGCDistance->text().toDouble());
-        mi->setNonGCElevation(nonGCElevation->text().toDouble());
+        mi->setNonCKDistance(nonCKDistance->text().toDouble());
+        mi->setNonCKElevation(nonCKElevation->text().toDouble());
 
         mi->clearEqTimeWindows();
         for (int tableRow = 0; tableRow < eqTimeWindows->rowCount(); tableRow++) {
@@ -517,7 +501,6 @@ EquipmentOverviewItemConfig::dataChanged()
         mi->xmlChartName_ = item->parent->window->title();
         mi->xmlTileName_ = name->text();
         mi->setEqLinkName(eqLinkName->text());
-        mi->showActivitiesPerAthlete_ = eqCheckBox->isChecked();
     }
     break;
 
@@ -746,8 +729,8 @@ void
 CommonEqItem::configChanged(qint32 cfg) {
 
     if (cfg & CONFIG_APPEARANCE) {
-        inactiveColor_ = (GCColor::luminance(RGBColor(color())) < 127) ? QColor(QColor(100, 100, 100)) : QColor(QColor(170, 170, 170));
-        textColor_ = (GCColor::luminance(RGBColor(color())) < 127) ? QColor(QColor(200, 200, 200)) : QColor(QColor(70, 70, 70));
+        inactiveColor_ = (CKColor::luminance(RGBColor(color())) < 127) ? QColor(QColor(100, 100, 100)) : QColor(QColor(170, 170, 170));
+        textColor_ = (CKColor::luminance(RGBColor(color())) < 127) ? QColor(QColor(200, 200, 200)) : QColor(QColor(70, 70, 70));
         alertColor_ = QColor(QColor(255, 170, 0));
     }
 }
@@ -866,7 +849,7 @@ EquipmentItem::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     if (eqItem->itemWarning()) {
         painter->setPen(alertColor_);
     } else if (eqItem->isWithin(QDate::currentDate())) {
-        painter->setPen(GColor(CPLOTMARKER));
+        painter->setPen(CKolor(CPLOTMARKER));
     } else {
         painter->setPen(inactiveColor_);
     }
@@ -897,7 +880,7 @@ EquipmentItem::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
             painter->setPen(alertColor_);
         }
         else if (eqUse.isWithin(QDate::currentDate())) {
-            painter->setPen(GColor(CPLOTMARKER));
+            painter->setPen(CKolor(CPLOTMARKER));
         }
         else {
             painter->setPen(inactiveColor_);
@@ -940,12 +923,12 @@ EquipmentItem::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     }
 
     painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight),
-        QString(tr("Distance: ")) + QString("%L1").arg(eqItem->getGCDistance(), 0, 'f', 0) + distUnits);
+        QString(tr("Distance: ")) + QString("%L1").arg(eqItem->getCKDistance(), 0, 'f', 0) + distUnits);
 
     if (showElevationWids) {
         rowY += ROWHEIGHT;
         painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight),
-            QString(tr("Elevation: ")) + QString("%L1").arg(eqItem->getGCElevation(), 0, 'f', 0) + elevUnits);
+            QString(tr("Elevation: ")) + QString("%L1").arg(eqItem->getCKElevation(), 0, 'f', 0) + elevUnits);
     }
 
     if (static_cast<EquipmentOverviewWindow*>(parent->window)->isShowTime()) {
@@ -957,18 +940,18 @@ EquipmentItem::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, QWi
     bool addNotesOffset = false;
     rowY += (ROWHEIGHT * 0.2);
 
-    if (eqItem->getNonGCDistance() != 0) {
+    if (eqItem->getNonCKDistance() != 0) {
         rowY += (ROWHEIGHT);
         addNotesOffset = true;
         painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight),
-            QString(tr("Manual dst: ")) + QString("%L1").arg(eqItem->getNonGCDistance(), 0, 'f', 0) + distUnits);
+            QString(tr("Manual dst: ")) + QString("%L1").arg(eqItem->getNonCKDistance(), 0, 'f', 0) + distUnits);
     }
 
-    if (showElevationWids && (eqItem->getNonGCElevation() != 0)) {
+    if (showElevationWids && (eqItem->getNonCKElevation() != 0)) {
         rowY += ROWHEIGHT;
         addNotesOffset = true;
         painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight),
-            QString(tr("Manual elev: ")) + QString("%L1").arg(eqItem->getNonGCElevation(), 0, 'f', 0) + elevUnits);
+            QString(tr("Manual elev: ")) + QString("%L1").arg(eqItem->getNonCKElevation(), 0, 'f', 0) + elevUnits);
     }
 
     if (eqItem->getRepDistance() != 0) {
@@ -1070,7 +1053,7 @@ EquipmentSummary::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, 
     EqSummary* eqSummary = static_cast<EqSummary*>(absEqItem_);
 
     if (eqSummary->eqLinkIsCompleterVal()) {
-        painter->setPen(GColor(CPLOTMARKER));
+        painter->setPen(CKolor(CPLOTMARKER));
     } else {
         painter->setPen(alertColor_);
     }
@@ -1078,7 +1061,7 @@ EquipmentSummary::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, 
     QString eqLinkName = (eqSummary->getEqLinkName() != "") ? eqSummary->getEqLinkName() + ": All Dates" : "All Activities";
     painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight), eqLinkName);
 
-    painter->setPen(GColor(CPLOTMARKER));
+    painter->setPen(CKolor(CPLOTMARKER));
 
     rowY += (ROWHEIGHT * 1.3);
     painter->setPen(textColor_);
@@ -1086,17 +1069,6 @@ EquipmentSummary::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, 
         QString(tr("Activities: ")) + QString("%L1").arg(eqSummary->getEqLinkNumActivities()));
 
     rowY += ROWHEIGHT;
-    if (eqSummary->showActivitiesPerAthlete_) {
-        for (auto itr = eqSummary->getAthleteActivityMap().keyValueBegin(); itr != eqSummary->getAthleteActivityMap().keyValueEnd(); ++itr) {
-
-            painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight),
-                QString("   ") + itr->first + ": " + QString("%L1").arg(itr->second));
-
-            rowY += ROWHEIGHT;
-        }
-    }
-
-    rowY += (ROWHEIGHT * 0.25);
     QString eqLinkEarliestDate = (eqSummary->getEqLinkNumActivities() != 0) ? eqSummary->getEqLinkEarliestDate().toString("d MMM yyyy") : " --";
     painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight),
         QString(tr("Earliest Activity: ")) + eqLinkEarliestDate);
@@ -1240,7 +1212,7 @@ EquipmentHistory::itemPaint(QPainter* painter, const QStyleOptionGraphicsItem*, 
             painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight), eqHistory);
 
             if ((eqHistory.size() > 11) && (eqHistory.at(11) == ':')) {
-                painter->setPen(GColor(CPLOTMARKER));
+                painter->setPen(CKolor(CPLOTMARKER));
                 painter->drawText(QRectF(ROWHEIGHT, rowY, rowWidth, rowHeight), eqHistory.mid(0, 12));
             }
             painter->setPen(textColor_);

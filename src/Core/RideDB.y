@@ -1,20 +1,7 @@
 %{
 /*
- * Copyright (c) 2014 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2014 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "RideDB.h"
@@ -61,7 +48,6 @@ element: version
 version: VERSION ':' string                                     {
                                                                     if ($3 != RIDEDB_VERSION) {
                                                                         jc->old=true; 
-                                                                        jc->item.isstale=true; // force refresh after load
                                                                     }
                                                                 }
 
@@ -74,7 +60,7 @@ ride: '{' rideelement_list '}'                                  {
                                                                     // if the performance is too slow we can move to
                                                                     // a binary search, but suspect this ok < 10000 rides
                                                                     if (jc->api != NULL) {
-                                                                    #ifdef GC_WANT_HTTP
+                                                                    #ifdef CK_WANT_HTTP
                                                                         // we're listing rides in the api
                                                                         jc->api->writeRideLine(jc->item, jc->request, jc->response);
                                                                     #endif
@@ -291,7 +277,7 @@ RideCache::load()
         // clean item
         jc->item.path = directory.canonicalPath();
         jc->item.context = context;
-        jc->item.isstale = jc->item.isdirty = jc->item.isedit = false;
+        jc->item.isedit = false;
 
         RideDBlex_init(&scanner);
 
@@ -332,7 +318,7 @@ static QString protect(const QString string)
     s.replace("\f", "\\f");  // formfeed
     s.replace("/", "\\/");   // solidus
 
-    // add a trailing space to avoid conflicting with GC special tokens
+    // add a trailing space to avoid conflicting with CK special tokens
     s += " "; 
 
     return s;

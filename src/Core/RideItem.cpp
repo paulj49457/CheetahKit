@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2006 Sean C. Rhea (srhea@srhea.net)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2006 Sean C. Rhea (srhea@srhea.net)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "RideItem.h"
@@ -36,14 +23,14 @@
 // used to enable using the same calling semantics in things like the
 // merge wizard and interval navigator
 RideItem::RideItem() : 
-    context(NULL), isdirty(false), isstale(true), isedit(false), skipsave(false), path(""), fileName(""),
+    context(NULL), isedit(false), skipsave(false), path(""), fileName(""),
     color(QColor(1,1,1)), sport(""), isBike(false), isRun(false), isSwim(false), isXtrain(false), isAero(false), samples(false), zoneRange(-1), hrZoneRange(-1), paceZoneRange(-1), fingerprint(0), metacrc(0), crc(0), timestamp(0), dbversion(0), udbversion(0) {
     metrics_.fill(0, RideMetricFactory::instance().metricCount());
     count_.fill(0, RideMetricFactory::instance().metricCount());
 }
 
 RideItem::RideItem(QString path, QString fileName, QDateTime &dateTime, Context *context, bool planned) :
-    context(context), isdirty(false), isstale(true), isedit(false), skipsave(false), path(path), fileName(fileName),
+    context(context), isedit(false), skipsave(false), path(path), fileName(fileName),
     dateTime(dateTime), color(QColor(1,1,1)), planned(planned), sport(""), isBike(false), isRun(false), isSwim(false), isXtrain(false), isAero(false), samples(false), zoneRange(-1), hrZoneRange(-1), paceZoneRange(-1), fingerprint(0),
     metacrc(0), crc(0), timestamp(0), dbversion(0), udbversion(0) 
 {
@@ -65,8 +52,6 @@ RideItem::setFrom(RideItem&here, bool) // used when loading cache/rideDB.json
     errors_ = here.errors_;
 
     context = here.context;
-    isdirty = here.isdirty;
-    isstale = here.isstale;
     isedit = here.isedit;
     skipsave = here.skipsave;
     if (planned == false)
@@ -149,51 +134,22 @@ RideItem::notifyRideDataChanged()
 void
 RideItem::notifyRideMetadataChanged()
 {
-    // refresh the metrics
-    isstale=true;
-    refresh();
-
     emit rideMetadataChanged();
 }
 
 void
 RideItem::modified()
 {
-    setDirty(true);
 }
 
 void
 RideItem::saved()
 {
-    setDirty(false);
-    isstale=true;
-    refresh(); // update !
-    context->notifyRideSaved(this);
 }
 
 void
 RideItem::reverted()
 {
-    setDirty(false);
-    isstale=true;
-    refresh();
-}
-
-void
-RideItem::setDirty(bool val)
-{
-    if (isdirty == val) return; // np change
-
-    isdirty = val;
-
-    if (isdirty == true) {
-
-        context->notifyRideDirty();
-
-    } else {
-
-        context->notifyRideClean();
-    }
 }
 
 // name gets changed when file is converted in save
@@ -212,43 +168,6 @@ RideItem::isOpen()
 
 void
 RideItem::close()
-{
-}
-
-void
-RideItem::setStartTime(QDateTime )
-{
-
-}
-
-// check if we need to be refreshed
-bool
-RideItem::checkStale()
-{
-    return false;
-}
-
-
-QString RideItem::getLinkedFileName() const
-{
-    return metadata_.value("Linked Filename", "");
-}
-
-void RideItem::setLinkedFileName(const QString &fileName)
-{
-}
-
-void RideItem::clearLinkedFileName()
-{
-}
-
-bool RideItem::hasLinkedActivity() const
-{
-    return ! getLinkedFileName().isEmpty();
-}
-
-void
-RideItem::refresh()
 {
 }
 

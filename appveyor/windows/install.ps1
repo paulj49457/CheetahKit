@@ -1,4 +1,4 @@
-# Get the libraries
+# Get the libraries from GoldenCheetah, as WindowsSDK not configured for CheetahKit
 if (-not (Test-Path 'C:\LIBS')) {
   Start-FileDownload "https://github.com/GoldenCheetah/WindowsSDK/releases/download/v0.1.1/gc-ci-libs.zip"
   7z x -y gc-ci-libs.zip -oC:\LIBS
@@ -13,10 +13,3 @@ if (-not (Test-Path 'C:\JOM')) {
 # GSL
 vcpkg install gsl:x64-windows
 
-# Get R
-if (-not (Test-Path 'C:\R')) {
-  $rurl = "https://cran-archive.r-project.org/bin/windows/base/old/4.1.3/R-4.1.3-win.exe"
-  Start-FileDownload $rurl "R-win.exe"
-  Start-Process -FilePath .\R-win.exe -ArgumentList "/VERYSILENT /DIR=C:\R" -NoNewWindow -Wait
-}
-C:\R\bin\R --version

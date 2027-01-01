@@ -1,19 +1,7 @@
 /*
- * Copyright (c) 2011 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2011 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "ChartBar.h"
@@ -121,14 +109,10 @@ ChartBar::ChartBar(MainWindow *mainWindow) : QWidget(mainWindow), mainWindow(mai
 
     barMenu->addAction(tr("Import Chart ..."), mainWindow, SLOT(importChart()));
 
-#ifdef GC_HAS_CLOUD_DB
-    barMenu->addAction(tr("Download Chart..."), mainWindow, SLOT(addChartFromCloudDB()));
-#endif
-
     // menu
-    connect(menuButton, SIGNAL(clicked()), this, SLOT(menuPopup()));
-    connect(chartMenu, SIGNAL(aboutToShow()), this, SLOT(setChartMenu()));
-    connect(chartMenu, SIGNAL(triggered(QAction*)), mainWindow, SLOT(addChart(QAction*)));
+    connect(menuButton, &QPushButton::clicked, this, &ChartBar::menuPopup);
+    connect(chartMenu, &QMenu::aboutToShow, this, &ChartBar::setChartMenu);
+    connect(chartMenu, &QMenu::triggered, this, &ChartBar::addChart);
 
     // trap resize / mouse events
     installEventFilter(this);
@@ -150,7 +134,7 @@ ChartBar::configChanged(qint32)
     scrollArea->setFixedHeight(height);
     buttonBar->setFixedHeight(height);
 
-    QColor col=GColor(CCHARTBAR);
+    QColor col=CKolor(CCHARTBAR);
     scrollArea->setStyleSheet(QString("QScrollArea { background: rgb(%1,%2,%3); }").arg(col.red()).arg(col.green()).arg(col.blue()));
 
     foreach(ChartBarItem *b, buttons) {
@@ -166,7 +150,7 @@ ChartBar::configChanged(qint32)
                                                 "padding-top:  0px; padding-bottom: 0px; }"
                                   "QPushButton:hover { background-color: %3; }"
                                   "QPushButton:hover:pressed { background-color: %3; }"
-                                ).arg(GColor(CCHARTBAR).name()).arg(3 * dpiXFactor).arg(GColor(CHOVER).name());
+                                ).arg(CKolor(CCHARTBAR).name()).arg(3 * dpiXFactor).arg(CKolor(CHOVER).name());
     menuButton->setStyleSheet(buttonstyle);
     left->setStyleSheet(buttonstyle);
     right->setStyleSheet(buttonstyle);
@@ -210,6 +194,14 @@ ChartBar::setChartMenu()
 }
 
 void
+ChartBar::addChart(QAction*)
+{
+    qDebug() << "ChartBar::addChart";
+
+    mainWindow->addChart();
+}
+
+void
 ChartBar::triggerContextMenu(int index)
 {
     QPoint tl = buttons[index]->geometry().topLeft();
@@ -239,13 +231,17 @@ ChartBar::setText(int index, QString text)
 void
 ChartBar::setColor(int index, QColor color)
 {
-    buttons[index]->setColor(color);
+    if (index < buttons.size()) {
+        buttons[index]->setColor(color);
+    }
 }
 
 void
 ChartBar::setWarning(int index, bool warning)
 {
-    buttons[index]->setWarning(warning);
+    if (index < buttons.size()) {
+        buttons[index]->setWarning(warning);
+    }
 }
 
 // tidy up the scrollers on first show...
@@ -399,7 +395,7 @@ ChartBar::paintBackground(QPaintEvent *)
     painter.save();
     QRect all(0,0,width(),height());
 
-    painter.fillRect(all, GColor(CCHARTBAR));
+    painter.fillRect(all, CKolor(CCHARTBAR));
 
     painter.restore();
 }
@@ -425,7 +421,7 @@ ButtonBar::paintBackground(QPaintEvent *)
     // fill with a linear gradient
     painter.setPen(Qt::NoPen);
     painter.fillRect(all, QColor(Qt::white));
-    painter.fillRect(all, GColor(CCHARTBAR));
+    painter.fillRect(all, CKolor(CCHARTBAR));
 
     painter.restore();
 }
@@ -456,13 +452,13 @@ ChartBarItem::paintEvent(QPaintEvent *)
     painter.setPen(Qt::NoPen);
 
     // background - chrome or slected colour
-    QBrush brush(GColor(CCHARTBAR));
-    if (underMouse() && !checked) brush = GColor(CHOVER);
+    QBrush brush(CKolor(CCHARTBAR));
+    if (underMouse() && !checked) brush = CKolor(CHOVER);
     if (checked) brush = color;
     painter.fillRect(body, brush);
 
     // now paint the text
-    QPen pen(GCColor::invertColor(brush.color()));
+    QPen pen(CKColor::invertColor(brush.color()));
     if (warning) pen.setColor(QColor(255, 170, 0));
     painter.setPen(pen);
     painter.drawText(body, text, Qt::AlignHCenter | Qt::AlignVCenter);
@@ -470,12 +466,12 @@ ChartBarItem::paintEvent(QPaintEvent *)
     // draw the bar
     if (checked) {
         // at the top if the chartbar background is different to the plot background
-        if (GColor(CCHARTBAR) != color) painter.fillRect(QRect(0,0,geometry().width(), 3*dpiXFactor), QBrush(GColor(CPLOTMARKER)));
+        if (CKolor(CCHARTBAR) != color) painter.fillRect(QRect(0,0,geometry().width(), 3*dpiXFactor), QBrush(CKolor(CPLOTMARKER)));
         else {
             // only underline the text with a little extra (why adding "XXX" below)
             QFontMetrics fm(font());
             double width = fm.boundingRect(text+"XXX").width();
-            painter.fillRect(QRect((geometry().width()-width)/2.0,geometry().height()-(3*dpiXFactor),width, 3*dpiXFactor), QBrush(GColor(CPLOTMARKER)));
+            painter.fillRect(QRect((geometry().width()-width)/2.0,geometry().height()-(3*dpiXFactor),width, 3*dpiXFactor), QBrush(CKolor(CPLOTMARKER)));
         }
     }
 
@@ -488,13 +484,13 @@ ChartBarItem::paintEvent(QPaintEvent *)
         if (checked) {
 
             // different color if under mouse
-            QBrush brush(GCColor::invertColor(color));
-            if (hotspot.contains(mouse)) brush.setColor(GColor(CPLOTMARKER));
+            QBrush brush(CKColor::invertColor(color));
+            if (hotspot.contains(mouse)) brush.setColor(CKolor(CPLOTMARKER));
             painter.fillPath (triangle, brush);
         } else {
 
             // visual clue there is a menu option when tab selected
-            QBrush brush(GColor(CHOVER));
+            QBrush brush(CKolor(CHOVER));
             painter.fillPath (triangle, brush);
         }
     }

@@ -1,5 +1,5 @@
 /*
- * stable.h - Precompiled Header for GoldenCheetah
+ * stable.h - Precompiled Header for CheetahKit
  *
  * PURPOSE:
  * This file contains the "Precompiled Header" (PCH) for the project.

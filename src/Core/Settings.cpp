@@ -1,20 +1,7 @@
 /*
- * Copyright (c) 2006 Sean C. Rhea (srhea@srhea.net)
- * Copyright (c) 2015 Joern Rischmueller (joern.rm@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2006 Sean C. Rhea (srhea@srhea.net)
+ * SPDX-FileCopyrightText: 2015 Joern Rischmueller (joern.rm@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <QDir>
@@ -44,54 +31,20 @@ static GSettings *GetApplicationSettings()
 {
   GSettings *settings;
   QDir home = QDir();
-  settings = new GSettings(GC_SETTINGS_CO, GC_SETTINGS_APP);
+  settings = new GSettings(CK_SETTINGS_CO, CK_SETTINGS_APP);
   return settings;
-}
-
-// local static helper routines
-
-// define the sections and the filenames
-enum SettingsType {SETTINGS_SYSTEM = 0,
-                   SETTINGS_GLOBAL = 1,
-                   SETTINGS_ATHLETE = 2 };
-
-enum SettingsFilesIndexGlobal {GLOBAL_GENERAL = 0,
-                               GLOBAL_TRAINMODE = 1};
-
-enum SettingsFilesIndexAthlete { ATHLETE_GENERAL = 0,
-                                 ATHLETE_LAYOUT = 1,
-                                 ATHLETE_PREFERENCES = 2,
-                                 ATHLETE_PRIVATE = 3};
-
-static const QString settingFileNamesGlobal[2] = {"configglobal-general.ini","configglobal-trainmode.ini"};
-static const QString settingFileNamesAthlete[4] = {"athlete-general.ini","athlete-layout.ini","athlete-preferences.ini","athlete-private.ini"};
-
-
-
-static QString DetermineKey(QString & key, int& store, int& fileIndex) {
-
-    store = SETTINGS_SYSTEM; // default to systemsettings
-    fileIndex = 0;
-    if (key.startsWith(GC_QSETTINGS_GLOBAL_GENERAL)) {
-        store = SETTINGS_GLOBAL;
-        fileIndex = GLOBAL_GENERAL;
-    }
-
-    // and make sure <> text is removed
-    return key.remove(QRegularExpression("^<.*>"));
-
 }
 
 
 // -----------------------------constructor and public instance methods ------------------------//
 
-GSettings::GSettings(QString org, QString app) : newFormat(true){
-    oldsystemsettings = new QSettings(org,app);
+GSettings::GSettings(QString org, QString app)
+{
     systemsettings = new QSettings(QSettings::IniFormat, QSettings::UserScope, org, app);
-    global = new QVector<QSettings*>();
 }
 
-GSettings::GSettings(QString file, QSettings::Format format) : newFormat(false){
+GSettings::GSettings(QString file, QSettings::Format format)
+{
     systemsettings = new QSettings(file,format);
 }
 
@@ -104,283 +57,54 @@ QVariant
 GSettings::value(const QObject * /*me*/, const QString key, const QVariant def) {
 
     QString keyVar = QString(key);
-    if (newFormat) {
-        int store;
-        int file;
-        keyVar = DetermineKey(keyVar, store, file);
-        switch (store) {
-        case SETTINGS_SYSTEM:
-            return systemsettings->value(keyVar, def);
-            break;
-        case SETTINGS_GLOBAL:
-            return global->at(file)->value(keyVar, def);
-            break;
-        case SETTINGS_ATHLETE:
-            qDebug() << "GetValue key, keyVar, store:" << key << ":" << keyVar  << ": " << store; // error cases on code configuration
-            break;
-        }
-
-    } else {
-        keyVar.remove(QRegularExpression("^<.*>"));
-        return systemsettings->value(keyVar, def);
-    }
-    return QVariant();
+    keyVar.remove(QRegularExpression("^<.*>"));
+    return systemsettings->value(keyVar, def);
 }
 
 void
 GSettings::setValue(QString key, QVariant value)
 {
     QString keyVar = QString(key);
-    if (newFormat) {
-        int store;
-        int file;
-        keyVar = DetermineKey(keyVar, store, file);
-        switch (store) {
-        case SETTINGS_SYSTEM:
-            systemsettings->setValue(keyVar,value);
-            break;
-        case SETTINGS_GLOBAL:
-            global->at(file)->setValue(keyVar,value);
-            break;
-        case SETTINGS_ATHLETE:
-            qDebug() << "SetValue key, keyVar, store:" << key << ":" << keyVar  << ": " << store; // error cases on code configuration
-            break;
-
-        }
-    } else {
-        keyVar.remove(QRegularExpression("^<.*>"));
-        systemsettings->setValue(keyVar, value);
-    }
-
+    keyVar.remove(QRegularExpression("^<.*>"));
+    systemsettings->setValue(keyVar, value);
 }
 
 void
 GSettings::remove(const QString &key)
 {
     QString keyVar = QString(key);
-    if (newFormat) {
-        int store;
-        int file;
-        keyVar = DetermineKey(keyVar, store, file);
-        switch (store) {
-        case SETTINGS_SYSTEM:
-            systemsettings->remove(keyVar);
-            break;
-        case SETTINGS_GLOBAL:
-            global->at(file)->remove(keyVar);
-            break;
-        case SETTINGS_ATHLETE:
-            qDebug() << "remove key, keyVar, store:" << key << ":" << keyVar  << ": " << store; // error cases on code configuration
-            break;
-        }
-    } else {
-        keyVar.remove(QRegularExpression("^<.*>"));
-        systemsettings->remove(keyVar);
-    }
+    keyVar.remove(QRegularExpression("^<.*>"));
+    systemsettings->remove(keyVar);
 }
-
 
 // other functions unsed from QSettings which GSettings needs to implement
 QStringList
-GSettings::allKeys() const {
-
-    if (newFormat) {
-        QStringList allKeys, tempKeys;
-        tempKeys = systemsettings->allKeys();
-        foreach (QString key, tempKeys) {
-           allKeys.append(GC_QSETTINGS_SYSTEM+key);
-        }
-        tempKeys = global->at(GLOBAL_GENERAL)->allKeys();
-        foreach (QString key, tempKeys) {
-           allKeys.append(GC_QSETTINGS_GLOBAL_GENERAL+key);
-        }
-        allKeys.removeDuplicates();  // remove duplicate keys from the Athlete Settings
-        return allKeys;
-    } else {
-        return systemsettings->allKeys();
-    }
-    return QStringList();
+GSettings::allKeys() const
+{
+    return systemsettings->allKeys();
 }
 
 bool
 GSettings::contains(const QString & key) const {
 
     QString keyVar = QString(key);
-    if (newFormat) {
-        int store;
-        int file;
-        keyVar = DetermineKey(keyVar, store, file);
-        switch (store) {
-        case SETTINGS_SYSTEM:
-            return systemsettings->contains(keyVar);
-            break;
-        case SETTINGS_GLOBAL:
-            return global->at(file)->contains(keyVar);
-            break;
-        case SETTINGS_ATHLETE:
-            qDebug() << "Contains Value key:" << key << "keyVar:" << keyVar; // error cases on code configuration
-            return false;
-            break;
-        }
-    } else {
-        keyVar.remove(QRegularExpression("^<.*>"));
-        return systemsettings->contains(keyVar);
-    }
-    return false;
+    keyVar.remove(QRegularExpression("^<.*>"));
+    return systemsettings->contains(keyVar);
 }
 
-void
-GSettings::migrateQSettingsSystem() {
-
-    if (!newFormat) return;
-
-    // do the migration for the System Settings - if not yet done
-    // - System is only migrated once per PC (since it only exists once
-
-    bool migrateMac = false;
-    QStringList currentKeys = systemsettings->allKeys();
-#ifdef Q_OS_MACOS
-    migrateMac = true;
-#endif
-    if (currentKeys.size() == 0 || (migrateMac && currentKeys.size() == 1)) {
-        upgradeSystem();
-        systemsettings->sync();
-    }
-}
-
-
-void
-GSettings::initializeQSettingsGlobal(QString athletesRootDir) {
-
-    if (!newFormat) return;
-
-    if (global->isEmpty()) {
-
-        global->append(new QSettings(athletesRootDir+"/"+settingFileNamesGlobal[GLOBAL_GENERAL],QSettings::IniFormat));
-        global->append(new QSettings(athletesRootDir+"/"+settingFileNamesGlobal[GLOBAL_TRAINMODE],QSettings::IniFormat));
-
-    }
-
-    // do the migration for the AthleteDir / Global Settings  if not yet done
-    // - Global is migrated to the root of ANY AthleteDirectory if it does not yet exist
-    //   this is too support migration if a user has multiple AthleteDirectories in place
-    //   but also creates a default like his previous old-style directory when new AthleteDirectory is created
-
-    if (global->at(GLOBAL_GENERAL)->allKeys().isEmpty() && global->at(GLOBAL_TRAINMODE)->allKeys().isEmpty()) {
-        upgradeGlobal();
-    }
-    syncQSettingsGlobal();
-
-}
-
-void
-GSettings::initializeQSettingsAthlete(QString athletesRootDir, QString athleteName) {
-
-    // assumption is that the directory "<athletesRootDir>/athleteName" exists //
-
-    if (!newFormat) return;
-
-    // handle not yet upgraded athlete folders without causing problems
-    // initializing of the QSettings would work anyway - but upgrade would fail,
-    // since the /config folder does not exist - so leave the upgrade for the next
-    // initialization after successfull upgrade (the case should be rare anyway)
-    QDir configDir(athletesRootDir+"/"+athleteName+"/config");
-    if (!configDir.exists()) {
-        return; // athlete has not yet been migrated and /config does not exist - so wait until next time
-    }
-}
-
-
-void
-GSettings::syncQSettingsGlobal() {
-
-    if (!newFormat) return;
-
-    if (global->size() == 2) {
-        global->at(GLOBAL_GENERAL)->sync();
-        global->at(GLOBAL_TRAINMODE)->sync();
-    };
-}
 
 void
 GSettings::syncQSettings() {
 
     systemsettings->sync();
-    syncQSettingsGlobal();
-
-}
-
-void
-GSettings::clearGlobal() {
-
-    if (!newFormat) return;
-    syncQSettings();
-    global->clear();
-
 }
 
 
 /*-------------------------------- special methods for Upgrade/Migration --------------------------
  *
- * The .INI based storage of Settings has been introduced with GoldenCheetah v3.3.0
- *
- * To transition existing settings (in PLISTs (OSX) and Registry (WINDOWS) from the
- * propriety storage to the common .INI files an automatic migration of Settings takes
- * place when no Settings are found. The methods executing the migration are implemented here
- *
- * Any development starting starting after v3.3 (so v4.0 and onwards) does not need
- * to take the migration into account, since any newly defined settings are only stored
- * using the new .INI based technique.
+ * The .INI based storage of Settings
  *
  -----------------------------------------------------------------------------------------------*/
-
-void
-GSettings::migrateValue(QString key) {
-
-    QString oldKey = key;
-    oldKey.remove(QRegularExpression("^<.*>"));
-    if (oldsystemsettings->contains(oldKey)) {
-        setValue(key, oldsystemsettings->value(oldKey));
-    }
-}
-
-void
-GSettings::upgradeSystem() {
-
-    // by explicitely naming all the properties, and not choosing the "allKeys()" function,
-    // only the properties still in use are migrated - and not any orphans for previous releases
-
-    // NOTE: Migrating values is only required for settings introduced in GC version until v3.3
-
-    migrateValue(GC_SETTINGS_MAIN_GEOM);
-    migrateValue(GC_SETTINGS_MAIN_STATE);
-    migrateValue(GC_FONT_DEFAULT);
-    migrateValue(GC_FONT_DEFAULT_SIZE);
-    migrateValue(GC_FONT_CHARTLABELS);
-    migrateValue(GC_FONT_CHARTLABELS_SIZE);
-
-    QStringList colorProperties = GCColor::getConfigKeys();
-    QStringListIterator colorIterator(colorProperties);
-    while (colorIterator.hasNext()) {
-        QString key = QString(colorIterator.next().data());
-        migrateValue(key);
-    }
-}
-
-void
-GSettings::upgradeGlobal() {
-
-    // by explicitely naming all the properties, and not choosing the "allKeys()" function,
-    // only the properties still in use are migrated - and not any orphans for previous releases
-
-    // NOTE: Migrating values is only required for settings introduced in GC version until v3.3
-    migrateValue(GC_LINEWIDTH);
-    migrateValue(GC_ANTIALIAS);
-    migrateValue(GC_RIDESCROLL);
-    migrateValue(GC_RIDEHEAD);
-    migrateValue(GC_LANG);
-
-}
 
 static QString fontfamilyfallback[] = {
 #ifdef Q_OS_LINUX
@@ -528,5 +252,5 @@ breakout:
 
 //----------------------------------------------------------------------------------------------//
 
-// initialise with no athlete
+// initialise
 GSettings *appsettings = GetApplicationSettings();

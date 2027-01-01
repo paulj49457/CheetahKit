@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2015 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
@@ -27,8 +28,6 @@
 #include <QProgressDialog>
 #include <QFontComboBox>
 #include "RideMetadata.h"
-#include "ActionButtonBox.h"
-#include "StyledItemDelegates.h"
 
 class QGroupBox;
 class QHBoxLayout;
@@ -45,36 +44,19 @@ class GeneralPage : public QWidget
         GeneralPage(Context *context);
         qint32 saveClicked();
 
-        QString athleteWAS; // remember what we started with !
         QComboBox *unitCombo;
-        QCheckBox *metricRunPace, *metricSwimPace;
 
-    public slots:
-        void browseAthleteDir();
+    protected slots:
+        void ChangeGcRootButton();
 
     private:
         Context *context;
 
         QComboBox *langCombo;
-        QComboBox* startupView;
-        QComboBox *wbalForm;
-        QCheckBox *garminSmartRecord;
-        QCheckBox *warnOnExit;
-        QCheckBox *openLastAthlete;
-        QCheckBox *opendata;
-        QSpinBox *garminHWMarkedit;
-        QDoubleSpinBox *hystedit;
-        QLineEdit *athleteDirectory;
+        QLineEdit *gcrootDirectory;
 
         struct {
             int unit;
-            bool metricRunPace, metricSwimPace;
-            float hyst;
-            int wbal;
-            bool warn;
-#ifdef GC_WANT_HTTP
-            bool starthttp;
-#endif
         } b4;
 };
 

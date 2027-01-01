@@ -1,25 +1,11 @@
 /*
- * Copyright (c) 2017 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2017 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "AddTileWizard.h"
 #include "Context.h"
 #include "MainWindow.h"
-#include "HelpWhatsThis.h"
 
 #include <QCommandLinkButton>
 #include <QMessageBox>
@@ -39,9 +25,6 @@
 AddTileWizard::AddTileWizard(ChartSpace *space, OverviewScope scope, ChartSpaceItem * &added)
     : QWizard(space->mainWindow), scope(scope), space(space), added(added)
 {
-    HelpWhatsThis *help = new HelpWhatsThis(this);
-    if (scope & OverviewScope::ANALYSIS) this->setWhatsThis(help->getWhatsThisText(HelpWhatsThis::ChartRides_Overview));
-    else this->setWhatsThis(help->getWhatsThisText(HelpWhatsThis::Chart_Overview));
 #ifdef Q_OS_MACOS
     setWizardStyle(QWizard::ModernStyle);
 #endif

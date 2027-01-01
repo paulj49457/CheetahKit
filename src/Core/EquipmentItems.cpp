@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2025 Paul Johnson (paulj49457@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "EquipmentItems.h"
@@ -24,11 +11,7 @@
 #include <QJsonArray>
 #include <QJsonValue>
 
-// to allow integral type atomics (c++11) to be used and to get them to hold values to 3 decimal places the following
-// factors are used to scale the values, this is sufficient for equipment overview usage. When c++23 is available
-// this can changed to use atomic<double> and the scaling can be removed.
-static const uint64_t EQ_REAL_TO_SCALED = 10000;
-static const double EQ_SCALED_TO_REAL = 0.0001;
+extern QString eqMetadataLink;
 
 //
 // ------------------------------------------ EqTimeWindow --------------------------------------------
@@ -42,13 +25,13 @@ EqTimeWindow::EqTimeWindow() :
 EqTimeWindow::EqTimeWindow(const QString& eqLinkName) :
     eqLinkName_(eqLinkName), startSet_(false), endSet_(false)
 {
-    eqLinkIsCompleterVal_ = FieldDefinition::isCompleterValue("EquipmentLink", eqLinkName_);
+    eqLinkIsCompleterVal_ = FieldDefinition::isCompleterValue(eqMetadataLink, eqLinkName_);
 }
 
 EqTimeWindow::EqTimeWindow(const QString& eqLinkName, bool startSet, const QDate& startDate, bool endSet, const QDate& endDate) :
     eqLinkName_(eqLinkName), startSet_(startSet), startDate_(startDate), endSet_(endSet), endDate_(endDate)
 {
-    eqLinkIsCompleterVal_ = FieldDefinition::isCompleterValue("EquipmentLink", eqLinkName_);
+    eqLinkIsCompleterVal_ = FieldDefinition::isCompleterValue(eqMetadataLink, eqLinkName_);
 }
 
 void
@@ -112,7 +95,7 @@ AbstractEqItem::writeXml(uint32_t version, QTextStream& xmlOut) const
 
 EqItem::EqItem(const QUuid& equipmentRef, const QString& xmlChartName, const QString& xmlTileName)
     : AbstractEqItem(equipmentRef, xmlChartName, xmlTileName, EqItemType::EQ_ITEM),
-    displayTotalDistance_(true), nonGCDistance_(0), nonGCElevation_(0),
+    displayTotalDistance_(true), nonCKDistance_(0), nonCKElevation_(0),
     repDistance_(0), repElevation_(0), repDateSet_(false)
 {
     resetDerived();
@@ -125,8 +108,8 @@ EqItem::EqItem(const EqItem& toCopy)
 
     eqLinkUseList_ = toCopy.eqLinkUseList_;
 
-    nonGCDistance_ = toCopy.nonGCDistance_;
-    nonGCElevation_ = toCopy.nonGCElevation_;
+    nonCKDistance_ = toCopy.nonCKDistance_;
+    nonCKElevation_ = toCopy.nonCKElevation_;
     repDistance_ = toCopy.repDistance_;
     repElevation_ = toCopy.repElevation_;
 
@@ -143,9 +126,9 @@ EqItem::resetDerived()
     activities_ = 0;
     activityTimeInSecs_ = 0;
     gcDistance_ = 0;
-    totalDistance_ = nonGCDistance_;
+    totalDistance_ = nonCKDistance_;
     gcElevation_ = 0;
-    totalElevation_ = nonGCElevation_;
+    totalElevation_ = nonCKElevation_;
 }
 
 void
@@ -163,67 +146,56 @@ EqItem::unitsChanged()
     // Need to rescale for the units change for the user entered data.
     bool metric = GlobalContext::context()->useMetricUnits;
 
-    nonGCDistance_ = (metric) ? round(nonGCDistance_ * KM_PER_MILE) : round (nonGCDistance_ * MILES_PER_KM);
+    nonCKDistance_ = (metric) ? round(nonCKDistance_ * KM_PER_MILE) : round (nonCKDistance_ * MILES_PER_KM);
     repDistance_ = (metric) ? round(repDistance_ * KM_PER_MILE) : round(repDistance_ * MILES_PER_KM);
-    nonGCElevation_ = (metric) ? round(nonGCElevation_ * METERS_PER_FOOT) : round(nonGCElevation_ * FEET_PER_METER);
+    nonCKElevation_ = (metric) ? round(nonCKElevation_ * METERS_PER_FOOT) : round(nonCKElevation_ * FEET_PER_METER);
     repElevation_ = (metric) ? round (repElevation_ * METERS_PER_FOOT) : round (repElevation_ * FEET_PER_METER);
 }
 
 void
-EqItem::setNonGCDistance(double nonGCDistance)
+EqItem::setNonCKDistance(double nonCKDistance)
 {
-    // using integral type atomics (c++11) but to retain accuracy multiply by EQ_REAL_TO_SCALED, see overviewItems.h
-    nonGCDistance_ = nonGCDistance;
-    totalDistance_ = gcDistance_ + nonGCDistance_;
+    nonCKDistance_ = nonCKDistance;
+    totalDistance_ = gcDistance_ + nonCKDistance_;
 }
 
 void
-EqItem::setNonGCElevation(double nonGCElevation)
+EqItem::setNonCKElevation(double nonCKElevation)
 {
-    // using integral type atomics (c++11) but to retain accuracy multiply by EQ_REAL_TO_SCALED, see overviewItems.h
-    nonGCElevation_ = nonGCElevation;
-    totalElevation_ = gcElevation_ + nonGCElevation_;
+    nonCKElevation_ = nonCKElevation;
+    totalElevation_ = gcElevation_ + nonCKElevation_;
 }
 
 void
 EqItem::startOfCalculation()
 {
-    calc_activities_ = 0;
-    calc_activityTimeInSecs_ = 0;
-    calc_gcDistanceScaled_ = 0;
-    calc_totalDistanceScaled_ = nonGCDistance_*EQ_REAL_TO_SCALED;
-    calc_gcElevationScaled_ = 0;
-    calc_totalElevationScaled_ = nonGCElevation_*EQ_REAL_TO_SCALED;
+    activities_ = 0;
+    activityTimeInSecs_ = 0;
+    gcDistance_ = 0;
+    totalDistance_ = nonCKDistance_;
+    gcElevation_ = 0;
+    totalElevation_ = nonCKElevation_;
 }
 
 void
 EqItem::addActivity(const QStringList& rideEqLinkNameList, const QDate& actDate,
-                    double rideDistance, double rideElevation, uint64_t rideTimeInSecs, const QString& /* athleteName */ )
+                    double rideDistance, double rideElevation, uint64_t rideTimeInSecs)
 {
     if (isWithin(rideEqLinkNameList, actDate)) {
 
-        uint64_t rideDistanceScaled = rideDistance*EQ_REAL_TO_SCALED;
-        uint64_t rideElevationScaled = rideElevation*EQ_REAL_TO_SCALED;
-
         // Atomic safe additions
-        calc_activities_ += 1;
-        calc_activityTimeInSecs_ += rideTimeInSecs;
-        calc_gcDistanceScaled_ += rideDistanceScaled;
-        calc_totalDistanceScaled_ += rideDistanceScaled;
-        calc_gcElevationScaled_ += rideElevationScaled;
-        calc_totalElevationScaled_ += rideElevationScaled;
+        activities_ += 1;
+        activityTimeInSecs_ += rideTimeInSecs;
+        gcDistance_ += rideDistance;
+        totalDistance_ += rideDistance;
+        gcElevation_ += rideElevation;
+        totalElevation_ += rideElevation;
     }
 }
 
 void
 EqItem::endOfCalculation()
 {
-    activities_ = calc_activities_.load();
-    activityTimeInSecs_ = calc_activityTimeInSecs_.load();
-    gcDistance_ = calc_gcDistanceScaled_.load()*EQ_SCALED_TO_REAL;
-    totalDistance_ = calc_totalDistanceScaled_.load()*EQ_SCALED_TO_REAL;
-    gcElevation_ = calc_gcElevationScaled_.load()*EQ_SCALED_TO_REAL;
-    totalElevation_ = calc_totalElevationScaled_.load()*EQ_SCALED_TO_REAL;
 }
 
 bool
@@ -274,9 +246,6 @@ EqItem::parseXml(uint32_t version, QXmlStreamReader& reader)
         EqTimeWindow windowToLoad;
         bool done = false;
 
-      //  double xmlDistanceScaler = 1.0; // Km to metres 
-      //  double xmlElevationScaler = 1.0; // centimetres to metres ptj
-
         double xmlDistanceScaler = 0.001; // Km to metres 
         double xmlElevationScaler = 0.01; // centimetres to metres
 
@@ -295,8 +264,8 @@ EqItem::parseXml(uint32_t version, QXmlStreamReader& reader)
                 // they are not imported from the equipment-data.xml.
 
                 if (reader.name() == "displaytotal") displayTotalDistance_ = (reader.readElementText() != "elevation");
-                else if (reader.name() == "nongcdistance") setNonGCDistance(reader.readElementText().toDouble() * xmlDistanceScaler);
-                else if (reader.name() == "nongcelevation") setNonGCElevation(reader.readElementText().toDouble() * xmlElevationScaler);
+                else if (reader.name() == "nongcdistance") setNonCKDistance(reader.readElementText().toDouble() * xmlDistanceScaler);
+                else if (reader.name() == "nongcelevation") setNonCKElevation(reader.readElementText().toDouble() * xmlElevationScaler);
                 else if (reader.name() == "repdistance") repDistance_ = reader.readElementText().toDouble() * xmlDistanceScaler;
                 else if (reader.name() == "repelevation") repElevation_ = reader.readElementText().toDouble() * xmlElevationScaler;
                 else if (reader.name() == "repdate") {
@@ -349,8 +318,8 @@ EqItem::writeXml(uint32_t version, QTextStream& xmlOut) const
         }
 
         xmlOut << "\t\t\t<displaytotal>" << (displayTotalDistance_ ? "distance" : "elevation") << "</displaytotal>\n";
-        xmlOut << "\t\t\t<nongcdistance>" << nonGCDistance_*xmlDistanceScaler << "</nongcdistance>\n";
-        xmlOut << "\t\t\t<nongcelevation>" << nonGCElevation_*xmlElevationScaler << "</nongcelevation>\n";
+        xmlOut << "\t\t\t<nongcdistance>" << nonCKDistance_*xmlDistanceScaler << "</nongcdistance>\n";
+        xmlOut << "\t\t\t<nongcelevation>" << nonCKElevation_*xmlElevationScaler << "</nongcelevation>\n";
         xmlOut << "\t\t\t<repdistance>" << repDistance_*xmlDistanceScaler << "</repdistance>\n";
         xmlOut << "\t\t\t<repelevation>" << repElevation_*xmlElevationScaler << "</repelevation>\n";
         xmlOut << "\t\t\t<repdate>" << (repDateSet_ ? Utils::xmlprotect(repDate_.toString()) : "") << "</repdate>\n";
@@ -373,7 +342,7 @@ EqItem::writeXml(uint32_t version, QTextStream& xmlOut) const
 
 EqSummary::EqSummary(const QUuid& equipmentRef, const QString& xmlChartName, const QString& xmlTileName)
     : AbstractEqItem(equipmentRef, xmlChartName, xmlTileName, EqItemType::EQ_SUMMARY),
-        eqLinkIsCompleterVal_(false), showActivitiesPerAthlete_(false)
+        eqLinkIsCompleterVal_(false)
 {
     resetDerived();
 }
@@ -383,7 +352,6 @@ EqSummary::EqSummary(const EqSummary& toCopy)
 {
     eqLinkName_ = toCopy.eqLinkName_;
     eqLinkIsCompleterVal_ = toCopy.eqLinkIsCompleterVal_;
-    showActivitiesPerAthlete_ = toCopy.showActivitiesPerAthlete_;
 
     resetDerived();
 }
@@ -392,13 +360,12 @@ void
 EqSummary::setEqLinkName(const QString& eqLinkName)
 {
     eqLinkName_ = eqLinkName;
-    eqLinkIsCompleterVal_ = FieldDefinition::isCompleterValue("EquipmentLink", eqLinkName_);
+    eqLinkIsCompleterVal_ = FieldDefinition::isCompleterValue(eqMetadataLink, eqLinkName_);
 }
 
 void
 EqSummary::resetDerived()
 {
-    athleteActivityMap_.clear();
     eqLinkNumActivities_ = 0;
     eqLinkTotalDistance_ = 0;
     eqLinkTotalElevation_ = 0;
@@ -410,27 +377,24 @@ EqSummary::resetDerived()
 void
 EqSummary::startOfCalculation()
 {
-    calc_athleteActivityMap_.clear();
-    calc_eqLinkNumActivities_ = 0;
-    calc_eqLinkTotalDistanceScaled_ = 0;
-    calc_eqLinkTotalElevationScaled_ = 0;
-    calc_eqLinkTotalTimeInSecs_ = 0;
+    eqLinkNumActivities_ = 0;
+    eqLinkTotalDistance_ = 0;
+    eqLinkTotalElevation_ = 0;
+    eqLinkTotalTimeInSecs_ = 0;
     calc_eqLinkEarliestDate_ = QDate(1900, 01, 01);
     calc_eqLinkLatestDate_ = eqLinkEarliestDate_;
 }
 
 void
 EqSummary::addActivity(const QStringList& rideEqLinkNameList, const QDate& actDate,
-                    double rideDistance, double rideElevation, uint64_t rideTimeInSecs, const QString& athleteName)
+                    double rideDistance, double rideElevation, uint64_t rideTimeInSecs)
 {
     // if eqLinkName is not set then include all activities
     if ((eqLinkName_ == "") || (rideEqLinkNameList.contains(eqLinkName_))) {
 
         activityMutex_.lock();
 
-        calc_athleteActivityMap_[athleteName] += 1;
-
-        if (calc_eqLinkNumActivities_++) {
+        if (eqLinkNumActivities_++) {
             if (actDate < calc_eqLinkEarliestDate_) calc_eqLinkEarliestDate_ = actDate;
             if (actDate > calc_eqLinkLatestDate_) calc_eqLinkLatestDate_ = actDate;
         }
@@ -441,23 +405,19 @@ EqSummary::addActivity(const QStringList& rideEqLinkNameList, const QDate& actDa
 
         activityMutex_.unlock();
 
-        uint64_t rideDistanceScaled = rideDistance*EQ_REAL_TO_SCALED;
-        uint64_t rideElevationScaled = rideElevation*EQ_REAL_TO_SCALED;
-
-        calc_eqLinkTotalDistanceScaled_ += rideDistanceScaled;
-        calc_eqLinkTotalElevationScaled_ += rideElevationScaled;
-        calc_eqLinkTotalTimeInSecs_ += rideTimeInSecs;
+        eqLinkTotalDistance_ += rideDistance;
+        eqLinkTotalElevation_ += rideElevation;
+        eqLinkTotalTimeInSecs_ += rideTimeInSecs;
     }
 }
 
 void
 EqSummary::endOfCalculation()
 {
-    athleteActivityMap_ = calc_athleteActivityMap_;
-    eqLinkNumActivities_ = calc_eqLinkNumActivities_.load();
-    eqLinkTotalDistance_ = calc_eqLinkTotalDistanceScaled_.load()*EQ_SCALED_TO_REAL;
-    eqLinkTotalElevation_ = calc_eqLinkTotalElevationScaled_.load()*EQ_SCALED_TO_REAL;
-    eqLinkTotalTimeInSecs_ = calc_eqLinkTotalTimeInSecs_.load();
+    eqLinkNumActivities_ = eqLinkNumActivities_.load();
+    eqLinkTotalDistance_ = eqLinkTotalDistance_.load();
+    eqLinkTotalElevation_ = eqLinkTotalElevation_.load();
+    eqLinkTotalTimeInSecs_ = eqLinkTotalTimeInSecs_.load();
     eqLinkEarliestDate_ = calc_eqLinkEarliestDate_;
     eqLinkLatestDate_ = calc_eqLinkLatestDate_;
 }
@@ -477,7 +437,6 @@ EqSummary::parseXml(uint32_t version, QXmlStreamReader& reader)
                 // they are not imported from the equipment-data.xml.
 
                 if (reader.name() == "eqlink") setEqLinkName(Utils::unprotect(reader.readElementText()));
-                else if (reader.name() == "showathleteactivities") showActivitiesPerAthlete_ = (reader.readElementText() == "true");
 
             } else if (token == QXmlStreamReader::EndElement) {
 
@@ -501,7 +460,6 @@ EqSummary::writeXml(uint32_t version, QTextStream& xmlOut) const
         AbstractEqItem::writeXml(version, xmlOut);
 
         xmlOut << "\t\t\t<eqlink>" << Utils::xmlprotect(getEqLinkName()) << "</eqlink>\n";
-        xmlOut << "\t\t\t<showathleteactivities>" << (showActivitiesPerAthlete_ ? "true" : "false") << "</showathleteactivities>\n";
 
         xmlOut << "\t\t</equipmentsummary>\n";
     }

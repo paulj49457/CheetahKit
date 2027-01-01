@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2025 Paul Johnson (paulj49457@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "EquipmentCalculator.h"
@@ -22,7 +9,7 @@
 #include "RideCache.h"
 #include "MainWindow.h"
 
-
+extern QString eqMetadataLink;
 
 EquipmentCalculator::EquipmentCalculator() :
     eqCalculationInProgress_(0), calculationsDisabled_(false)
@@ -83,27 +70,6 @@ void
 EquipmentCalculator::refreshEnd()
 {
     eqRecalculation("refreshEnd");
-}
-
-void
-EquipmentCalculator::rideAdded(RideItem* rideI)
-{
-    if (!rideI->planned) {
-
-        eqRecalculation("rideAdded");
-    }
-}
-
-void
-EquipmentCalculator::rideChanged(RideItem* rideI)
-{
-    if (!rideI->planned) eqRecalculation("rideChanged");
-}
-
-void
-EquipmentCalculator::rideDeleted(RideItem* rideI)
-{
-    if (!rideI->planned) eqRecalculation("rideDeleted");
 }
 
 void
@@ -250,13 +216,12 @@ EquipmentCalculator::checkRide(RideItem* rideItem)
     double rideElevation = rideItem->getForSymbol("elevation_gain", GlobalContext::context()->useMetricUnits);
     uint64_t rideTimeInSecs = static_cast<uint64_t>(rideItem->getForSymbol("time_riding"));
 
-    QStringList rideEqLinkNameList = rideItem->getText("EquipmentLink", "").simplified().remove(' ').split(",");
+    QStringList rideEqLinkNameList = rideItem->getText(eqMetadataLink, "").simplified().remove(' ').split(",");
 
     for (AbstractEqItem* absEqItem : allAbsEqItems_) {
 
         absEqItem->addActivity(rideEqLinkNameList, actDate,
-                                rideDistance, rideElevation, rideTimeInSecs,
-                                rideItem->context->athlete->cyclist);
+                                rideDistance, rideElevation, rideTimeInSecs);
     }
 }
 

@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2025 Paul Johnson (paulj49457@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include <EquipmentCache.h>
@@ -44,7 +31,7 @@ EquipmentCache::EquipmentCache() :
 
     } else {
         qDebug() << "EquipmentCache - " << eqXMLDataFile_.absoluteFilePath().toStdString().c_str()
-                << " doesn't exist, assuming content in legacy json or baked in equipment perspective";
+                << " doesn't exist, use default equipment perspective";
     }
 }
 
@@ -156,6 +143,7 @@ EquipmentCache::writeXml() const
     // begin document
     xmlOut << "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n\n";
     xmlOut << "<!-- This file holds the equipment information that cannot be derived from calculation -->\n";
+    xmlOut << "<!-- Note: Distances in metres, Elevation in Centimetres                               -->\n\n";
     xmlOut << "<equipmentdata>\n";
 
     xmlOut << "\t<version>" << version << "</version>\n";

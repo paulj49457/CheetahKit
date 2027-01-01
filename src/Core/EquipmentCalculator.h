@@ -1,23 +1,10 @@
 /*
- * Copyright (c) 2025 Paul Johnson (paulj49457@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_EquipmentCalculator_h
-#define _GC_EquipmentCalculator_h 1
+#ifndef _CK_EquipmentCalculator_h
+#define _CK_EquipmentCalculator_h 1
 
 #include "Context.h"
 #include "EquipmentItems.h"
@@ -58,7 +45,7 @@ class EquipmentCalculator : public QObject
 
         void initialise(MainWindow* mainWindow);
 
-        // mechanism to disabled calculations during GC shutdown.
+        // mechanism to disabled calculations during CK shutdown.
         void disableCalculations(bool disableCalculations);
 
         const QVector<AbstractEqItem*>& itemWarnings() const { return itemWarnings_; }
@@ -76,9 +63,6 @@ class EquipmentCalculator : public QObject
         void athleteloadCompleted(QString folder, Context* context);
         void autoImportCompleted();
         void refreshEnd();
-        void rideAdded(RideItem* rideI);
-        void rideChanged(RideItem* rideI);
-        void rideDeleted(RideItem* rideI);
 
     private:
         EquipmentCalculator();
@@ -109,4 +93,4 @@ class EquipmentCalculator : public QObject
         MainWindow* mainWindow_;
 };
 
-#endif // _GC_EquipmentCalculator_h
+#endif // _CK_EquipmentCalculator_h

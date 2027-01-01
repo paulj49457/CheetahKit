@@ -1,19 +1,7 @@
 /*
- * Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2025 Paul Johnson (paulj49457@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "Athlete.h"
@@ -165,7 +153,7 @@ Perspective::Perspective(Context *context, MainWindow *mainWindow, const QString
     connect(tabArea,SIGNAL(customContextMenuRequested(const QPoint &)), this, SLOT(rightClick(const QPoint &)));
 
     currentStyle=-1;
-    styleChanged(2, true);
+    styleChanged(0, true);
 
     connect(this, SIGNAL(rideItemChanged(RideItem*)), this, SLOT(rideSelected()));
     connect(this, SIGNAL(dateRangeChanged(DateRange)), this, SLOT(dateRangeChanged(DateRange)));
@@ -189,7 +177,7 @@ QColor&
 Perspective::getBackgroundColor() const
 {
     SSS;
-    static QColor col = GColor(CPLOTBACKGROUND);
+    static QColor col = CKolor(CPLOTBACKGROUND);
     return col;
 }
 
@@ -291,14 +279,6 @@ Perspective::importChart(const QMap<QString,QString>& properties, bool select)
     // now set managed properties etc
     addChart(chart);
 
-    // set to whatever we have selected
-    if (context != nullptr) {
-        RideItem *notconst = (RideItem*)context->currentRideItem();
-        chart->setProperty("ride", QVariant::fromValue<RideItem*>(notconst));
-    }
-
-    chart->setProperty("dateRange", property("dateRange"));
-
     if (select && charts.count())  tabSelected(charts.count()-1);
 
     setUpdatesEnabled(true);
@@ -309,9 +289,7 @@ Perspective::configChanged(qint32)
 {
     SSS;
     // update scroll bar
-//#ifndef Q_OS_MACOS
     tileArea->verticalScrollBar()->setStyleSheet(AbstractView::ourStyleSheet());
-//#endif
     QPalette palette;
     palette.setBrush(backgroundRole(), getBackgroundColor());
     setPalette(palette);
@@ -449,7 +427,7 @@ Perspective::tabSelected(int index)
 }
 
 void
-Perspective::tabSelected(int index, bool forride)
+Perspective::tabSelected(int index, bool)
 {
     SSS;
     if (active || currentStyle != 0) return;

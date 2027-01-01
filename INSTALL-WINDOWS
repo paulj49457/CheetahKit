@@ -8,13 +8,13 @@
                                        October 2026
 
 
-This instruction will guide  you through a standard build of GoldenCheetah (without external
+This instruction will guide  you through a standard build of CheetahKit (without external
 dependencies or API based services included).
 
 Prerequisites:
 
 To build on Windows you need the necessary toolchain to be installed.
-GoldenCheetah is enabled to be build with the Microsoft Visual C++ 2022 toolchain,
+CheetahKit is enabled to be build with the Microsoft Visual C++ 2022 toolchain,
 which is also the recommended toolchain to be used.
 
 Disclaimer:
@@ -27,14 +27,14 @@ You need:
 
 - Microsoft Visual C++ 2022 - which is part of Visual Studio 2022
   -- Download from Microsoft - they offer a "Community Edition" which is sufficient
-     to build GoldenCheetah
+     to build CheetahKit
 
 - Microsoft Windows SDK - which needs to be installed separately
   -- Download from here: https://developer.microsoft.com/de-de/windows/downloads/windows-10-sdk
   -- I am using the Windows 10 SDK - version 10.0.14393.795(since I build on Windows 10) -
      Note: building on other Windows Version(s) may require other SDK Version to be installed
            but was not tested
-  -- When installing the SDK you have several options - for GoldenCheetah you need the "SDK" itself and
+  -- When installing the SDK you have several options - for CheetahKit you need the "SDK" itself and
      in case you want to Debug also the "Debugging Tools" to be installed. All other parts (to my experience)
      are not required.
 
@@ -55,7 +55,7 @@ You need:
      (default path of Qt is C:\Qt\Qt6.8.3\msvc2022_64\bin), run qmake to test this step is ok:
      > qmake --version
 
-  -- To build GoldenCheetah we recommend to use "jom.exe" which is an "nmake" clone - see https://wiki.qt.io/Jom
+  -- To build CheetahKit we recommend to use "jom.exe" which is an "nmake" clone - see https://wiki.qt.io/Jom
      With your Qt installation you also get QtCreator installed which is the free IDE for Qt. Jom is
      part of the QtCreator installation. For the later build process, make sure that the path to "jom.exe"
      is added to your "Path" environment variable.
@@ -73,13 +73,12 @@ Building from command line without additional dependencies:
 
 For this build, I am installing all source code,... into the directory: c:\coding
 
-- Download GoldenCheetah source (either using Git or downloading the ZIP file)
-  -- Download from here: https://github.com/GoldenCheetah/GoldenCheetah
-  -- Install in c:\coding\GoldenCheetah
+- Download CheetahKit source (either using Git or downloading the ZIP file)
+  -- Download from here: https://github.com/CheetahKit/CheetahKit
+  -- Install in c:\coding\CheetahKit
 
-- Setup the configuration of GoldenCheetah for the Qt windows build
-  -- Copy C:\coding\GoldenCheetah\qwt\qwtconfig.pri.in to C:\coding\GoldenCheetah\qwt\qwtconfig.pri
-  -- Copy C:\coding\GoldenCheetah\src\gccconfig.pri.in to C:\coding\GoldenCheetah\src\gccconfig.pri
+- Setup the configuration of CheetahKit for the Qt windows build
+  -- Copy C:\coding\CheetahKit\src\gccconfig.pri.in to C:\coding\CheetahKit\src\gccconfig.pri
   -- Edit the "ckconfig.pri" file (see also instructions in the file itself)
      Lines to be changed (from Default to New - or Add(ed):
 
@@ -127,51 +126,50 @@ For this build, I am installing all source code,... into the directory: c:\codin
      yacc_decl.CONFIG += target_predeps
 
 
-- Open the console tool of your choice in folder c:\coding\GoldenCheetah to run the build process
+- Open the console tool of your choice in folder c:\coding\CheetahKit to run the build process
   (I assume cmd.com with prompt ">")
   -- Initialize the Visual C++ compile for 64 Bit Builds
      >call c:\"Program Files"\"Microsoft Visual Studio"\2022\Community\VC\Auxiliary\Build\vcvarsall.bat amd64
   -- Run "qmake" to prepare the build for Qt
      >qmake -r build.pro -spec win32-msvc
-  -- Run "jom" to prepare and run the GoldenCheetah build
+  -- Run "jom" to prepare and run the CheetahKit build
      >jom qmake_all && jom
      Note: When build first time you get number of error messages on .qm files missing.
            "RCC: Error in 'Resources\application.qrc': Cannot find file 'translations/gc_fr.qm'"
            You can ignore these messages for your build. The .qm files will be created during
            the build at a later point in time via the "lrelease.exe" command you configured in
            ckconfig.pri)
-     Hint: In some (still inpredictable cases) the build stops during compilation of the "qwt"
-           library. Just re-start it by running "jom -j1" again, without any other action. Your
-           build will continue without problems.
+     Hint: In some (still inpredictable cases) the build stops during compilation. Just re-start
+           it by running "jom -j1" again, without any other action. Your build will continue without problems.
 
 - Wait - the compile with "jom" just uses 1 core. If you want to use more of your machine,
   you may use "jom" with option "-j <no_of_cores>" e.g. "jom -j 4".
 
 
-- Since your are doing an "in-source" build you will find a release version of "GoldenCheetah.exe"
-  in folder: "C:\coding\GoldenCheetah\src\release". You can run the .exe from that location as long
+- Since your are doing an "in-source" build you will find a release version of "CheetahKit.exe"
+  in folder: "C:\coding\CheetahKit\src\release". You can run the .exe from that location as long
   as the Qt libraries are on your "Path".
 
-- To run GoldenCheetah.exe on a different machine (withoug Qt being installed), you need to collect
+- To run CheetahKit.exe on a different machine (withoug Qt being installed), you need to collect
   the Qt libraries. Easiest way is the "windeployqt" tool provided with Qt.
   Details can be found here: http://doc.qt.io/qt-5/windows-deployment.html
 
 
 Building with additional dependencies:
 
-We use a number of libraries for specific functions of GoldenCheetah. You find the list of dependencies
+We use a number of libraries for specific functions of CheetahKit. You find the list of dependencies
 and their sources documented in "gccconfig.pri.in". Here just a short summary which of those libraries
-are available in the official GoldenCheetah builds and some hints how to build them to be usable.
+are available in the official CheetahKit builds and some hints how to build them to be usable.
 
-Info: A pre-compiled set of the dependencies for the Windows version of GoldenCheetah
-      is available from https://github.com/GoldenCheetah/WindowsSDK/releases, gc-ci-libs.zip
+Info: A pre-compiled set of the dependencies for the Windows version of CheetahKit
+      is available from https://github.com/CheetahKit/WindowsSDK/releases, gc-ci-libs.zip
       includes the libraries used by AppVeyor ci builds and you can see how they are used
-      in https://github.com/GoldenCheetah/GoldenCheetah/tree/master/appveyor/windows scripts.
+      in https://github.com/CheetahKit/CheetahKit/tree/master/appveyor/windows scripts.
 
 
 - SRM download support via SRMIO
   -- Is NOT part of the official Windows builds since I was not able to create a .DLL which works
-     with an MSVC2015 based build of GoldenCheetah. If anybody finds a solution to add this dependency
+     with an MSVC2015 based build of CheetahKit. If anybody finds a solution to add this dependency
      again - highly welcome.
 
 - D2XX device download support
@@ -195,16 +193,16 @@ Info: A pre-compiled set of the dependencies for the Windows version of GoldenCh
 Building with integration to external services (via APIs)
 
 As of today a number of integrations with external services like Strava, Cyclinganalytics,
-Withings, Dropbox, CloudDB exist in the official GoldenCheetah builds.
+Withings, Dropbox, CloudDB exist in the official CheetahKit builds.
 The permission to use API's of such services requires a dedicated registration (in this case
-for "GoldenCheetah" as the consumer of the services) where in return the GoldenCheetah team gets
+for "CheetahKit" as the consumer of the services) where in return the CheetahKit team gets
 specific credentials to access the services.
 
 All of the services request that the access credentials are kept private and are under responsibility
 of the team/company/individual who has registered for the API use with the company providing the services.
 
 You can always start your personal registration process with the services to get your own credentials
-to build GoldenCheetah version which can use the service APIs. But you are doing that on your own full
+to build CheetahKit version which can use the service APIs. But you are doing that on your own full
 responsibility.
 
 *****************************************************************************************************

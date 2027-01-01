@@ -1,24 +1,11 @@
 /*
- * Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
  * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
- * 
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_ColorButton_h
-#define _GC_ColorButton_h 1
+#ifndef _CK_ColorButton_h
+#define _CK_ColorButton_h 1
 #include "CheetahKit.h"
 #include "Colors.h"
 
@@ -62,14 +49,14 @@ class QBoxLayout;
 class QTreeWidget;
 class QSignalMapper;
 class QLineEdit;
-class GColorDialog : public QDialog
+class CKolorDialog : public QDialog
 {
     Q_OBJECT
     G_OBJECT
 
     public:
         // main constructor
-        GColorDialog(QColor selected, QWidget *parent, bool all);
+        CKolorDialog(QColor selected, QWidget *parent, bool all);
         QColor returned() { return returning; }
 
         // User entry point- opens a dialog gets the answer
@@ -77,10 +64,10 @@ class GColorDialog : public QDialog
         // the standard dialog QColorDialog::getColor() method
         //
         // It differs in so much that it will return a color encoded
-        // 1,1,x for GC colors configured in preferences
+        // 1,1,x for CK colors configured in preferences
         // where 1,1,1 is the marker color for historic reasons
-        // all other cases can be passed to the GColor() macro
-        // to convert from the GC color settings (set in appearances)
+        // all other cases can be passed to the CKolor() macro
+        // to convert from the CK color settings (set in appearances)
         //
         // or just r,g,b for normal colors (meaning that: 1,1,x is never a possible color)
         //

@@ -1,20 +1,7 @@
 /*
- * Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
  * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
- * 
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "ColorButton.h"
@@ -54,7 +41,7 @@ ColorButton::setColor(QColor ncolor)
 
         // gc standard colors
         if (color.red() == 1 && color.green()==1) {
-            painter.setBrush(QBrush(GColor(color.blue())));
+            painter.setBrush(QBrush(CKolor(color.blue())));
         } else {
             painter.setBrush(QBrush(color));
         }
@@ -72,7 +59,7 @@ void
 ColorButton::clicked()
 {
     // Color picker dialog - gc uses color palettes, otherwise not
-    QColor rcolor = (gc == true) ? GColorDialog::getColor(color.name(), all)
+    QColor rcolor = (gc == true) ? CKolorDialog::getColor(color.name(), all)
                                  : QColorDialog::getColor(color, this, tr("Choose Color"), QColorDialog::DontUseNativeDialog);
 
     // if we got a good color use it and notify others
@@ -83,7 +70,7 @@ ColorButton::clicked()
 }
 
 
-GColorDialog::GColorDialog(QColor selected, QWidget *parent, bool all) : QDialog(parent), original(selected), all(all)
+CKolorDialog::CKolorDialog(QColor selected, QWidget *parent, bool all) : QDialog(parent), original(selected), all(all)
 {
     // set some flags
     setWindowTitle(tr("Choose a Color"));
@@ -93,7 +80,7 @@ GColorDialog::GColorDialog(QColor selected, QWidget *parent, bool all) : QDialog
     tabwidget = new QTabWidget(this);
     mainLayout->addWidget(tabwidget);
 
-    // the standard "GC" colors
+    // the standard "CK" colors
     gcdialog = new QWidget(this);
     tabwidget->addTab(gcdialog, tr("Standard"));
     QVBoxLayout *gclayout = new QVBoxLayout(gcdialog);
@@ -124,10 +111,10 @@ GColorDialog::GColorDialog(QColor selected, QWidget *parent, bool all) : QDialog
 
     // map button signals
     mapper = new QSignalMapper(this);
-    connect(mapper, &QSignalMapper::mappedInt, this, &GColorDialog::gcClicked);
+    connect(mapper, &QSignalMapper::mappedInt, this, &CKolorDialog::gcClicked);
 
     // now add all the colours to select
-    colorSet = GCColor::colorSet();
+    colorSet = CKColor::colorSet();
     for (int i=0; colorSet[i].name != ""; i++) {
 
         if (!all && colorSet[i].group != tr("Data")) continue;
@@ -162,7 +149,7 @@ GColorDialog::GColorDialog(QColor selected, QWidget *parent, bool all) : QDialog
                 break;
             }
         }
-        colordialog->setCurrentColor(GColor(original.blue()));
+        colordialog->setCurrentColor(CKolor(original.blue()));
     } else {
         tabwidget->setCurrentIndex(1);
         QTreeWidgetItem *item = colorlist->invisibleRootItem()->child(CPOWER);
@@ -183,7 +170,7 @@ GColorDialog::GColorDialog(QColor selected, QWidget *parent, bool all) : QDialog
 }
 
 void
-GColorDialog::searchFilter(QString text)
+CKolorDialog::searchFilter(QString text)
 {
     QStringList toks = text.split(" ", Qt::SkipEmptyParts);
     bool empty;
@@ -207,9 +194,9 @@ GColorDialog::searchFilter(QString text)
     }
 }
 
-QColor GColorDialog::getColor(QColor color, bool all)
+QColor CKolorDialog::getColor(QColor color, bool all)
 {
-    GColorDialog *dialog = new GColorDialog(color, NULL, all);
+    CKolorDialog *dialog = new CKolorDialog(color, NULL, all);
     dialog->exec();
     color = dialog->returned();
     delete dialog;
@@ -218,21 +205,21 @@ QColor GColorDialog::getColor(QColor color, bool all)
 
 
 void
-GColorDialog::cancelClicked()
+CKolorDialog::cancelClicked()
 {
     returning = original;
     accept();
 }
 
 void
-GColorDialog::gcClicked(int index)
+CKolorDialog::gcClicked(int index)
 {
     returning = QColor(1,1,index);
     accept();
 }
 
 void
-GColorDialog::gcOKClicked()
+CKolorDialog::gcOKClicked()
 {
     int index = colorlist->invisibleRootItem()->indexOfChild(colorlist->currentItem());
     QTreeWidgetItem *item = colorlist->invisibleRootItem()->child(index);
@@ -243,7 +230,7 @@ GColorDialog::gcOKClicked()
 
 
 void
-GColorDialog::standardOKClicked(QColor color)
+CKolorDialog::standardOKClicked(QColor color)
 {
     returning = color;
 

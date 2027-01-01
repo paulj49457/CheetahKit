@@ -1,28 +1,15 @@
 /*
- * Copyright (c) 2006 Sean C. Rhea (srhea@srhea.net)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2006 Sean C. Rhea (srhea@srhea.net)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#define VERSION_STRING "1.0"
-#define VERSION_LATEST 1001
 #include "Context.h"
 #include "Athlete.h"
 #include "MainWindow.h"
 #include "Settings.h"
 #include "Colors.h"
+#include "Version.h"
 
 #include "EquipmentOverviewItems.h"
 #include "EquipmentCache.h"
@@ -32,10 +19,11 @@
 #include <QtGui>
 #include <QFile>
 #include <QMessageBox>
+#include <QObject>
 #include <signal.h>
 
 
-#ifdef GC_WANT_X11
+#ifdef CK_WANT_X11
 #include <X11/Xlib.h>
 #endif
 
@@ -58,6 +46,7 @@
 // global application
 //
 QString gcroot;
+QString eqMetadataLink;
 QApplication *application;
 
 //
@@ -78,7 +67,7 @@ void terminate(int code)
 }
 
 //
-// redirect stderr to `home'/goldencheetah.log or to the file specified with --debug-file
+// redirect stderr to `home'/cheetahkit.log or to the file specified with --debug-file
 //
 #include <stdio.h>
 #include <cstdio>
@@ -99,16 +88,16 @@ void nostderr(QString file)
 
     // On Windows, stderr is not connected to fd_stderr = 2
     // freopen seems the only function available to redirect stderr
-    qDebug() << "GoldenCheetah: redirecting log messages (stderr) to file " << file;
+    qDebug() << "CheetahKit: redirecting log messages (stderr) to file " << file;
     fp = freopen(file.toLocal8Bit(), "w", stderr);
     if (fp == NULL) {
-        qDebug() << "GoldenCheetah: cannot redirect stderr, unable to open file " << file;
+        qDebug() << "CheetahKit: cannot redirect stderr, unable to open file " << file;
         return;
     }
 
     fd = fileno(stderr); 
     if (fd < 0) {
-        qDebug() << "GoldenCheetah: invalid handle obtained from stderr " << fd;
+        qDebug() << "CheetahKit: invalid handle obtained from stderr " << fd;
         return;
     }
 
@@ -117,7 +106,7 @@ void nostderr(QString file)
     // Indeed stderr still uses fd. Both fd and fd_stderr may be used interchangeably after dup2().
     int ret = dup2(fd, fd_stderr);
     if (ret < 0) {
-        qDebug() << "Goldencheetah: cannot redirect STDERR_FILENO, dup2 failed with return value " << ret;
+        qDebug() << "CheetahKit: cannot redirect STDERR_FILENO, dup2 failed with return value " << ret;
         return;
     }
 
@@ -127,10 +116,10 @@ void nostderr(QString file)
 #ifdef WIN32
     // Redirect STD_ERROR_HANDLE to the new file   
     HANDLE fileHandle = (HANDLE)_get_osfhandle(fd_stderr);
-    if(fileHandle == INVALID_HANDLE_VALUE) qDebug() << "GoldenCheetah: cannot get Win32 HANDLE for stderr";
+    if(fileHandle == INVALID_HANDLE_VALUE) qDebug() << "CheetahKit: cannot get Win32 HANDLE for stderr";
     
     bool res = SetStdHandle(STD_ERROR_HANDLE, fileHandle);
-    if (!res) qDebug() << "GoldenCheetah: cannot redirect STD_ERROR_HANDLE";
+    if (!res) qDebug() << "CheetahKit: cannot redirect STD_ERROR_HANDLE";
 #endif
 }
 
@@ -157,7 +146,7 @@ main(int argc, char *argv[])
     // and only keep non-switch args in the args string list
     QStringList sargs, args;
     for (int i=0; i<argc; i++) sargs << argv[i];
-#ifdef GC_DEBUG
+#ifdef CK_DEBUG
     bool debug = true;
     QString debugFormat = QString("[%{time h:mm:ss.zzz}] %{type} [%{function}]: %{message} (%{file}:%{line})");
 #else
@@ -182,20 +171,20 @@ main(int argc, char *argv[])
         if (arg == "--help" || arg == "--usage" || arg == "--version") {
 
             help = true;
-            fprintf(stderr, "GoldenCheetah %s (%d)\n", VERSION_STRING, VERSION_LATEST);
+            fprintf(stderr, "CheetahKit %s (%d)\n", VERSION_STRING, BUILD_NUMBER);
 
         }
 
         // help or usage requrested, additional information
         if (arg == "--help" || arg == "--usage") {
 
-            fprintf(stderr, "usage: GoldenCheetah directory\n\n");
+            fprintf(stderr, "usage: CheetahKit directory\n\n");
             fprintf(stderr, "--help or --usage   to print this message and exit\n");
             fprintf(stderr, "--version           to print detailed version information and exit\n");
-#ifdef GC_DEBUG
-            fprintf(stderr, "--debug             to turn on redirection of messages to goldencheetah.log [debug build]\n");
+#ifdef CK_DEBUG
+            fprintf(stderr, "--debug             to turn on redirection of messages to cheetahkit.log [debug build]\n");
 #else
-            fprintf(stderr, "--debug             to direct diagnostic messages to the terminal instead of goldencheetah.log\n");
+            fprintf(stderr, "--debug             to direct diagnostic messages to the terminal instead of cheetahkit.log\n");
 #endif
             fprintf(stderr, "--debug-file file   to direct diagnostic messages to file\n");
             fprintf(stderr, "--debug-rules \"rules\" to specify which diagnostic messages to output, using the same syntax as QT_LOGGING_RULES\n");
@@ -206,14 +195,14 @@ main(int argc, char *argv[])
         // version requested, additional information
         } else if (arg == "--version") {
 
-            QString text = "1.0";
+            QString text = VERSION_STRING;
             QByteArray ba = text.toLocal8Bit();
             const char *c_str = ba.data();
             fprintf(stderr, "\n%s\n\n", c_str);
 
         } else if (arg == "--debug") {
 
-#ifdef GC_DEBUG
+#ifdef CK_DEBUG
             // debug, so don't redirect stderr!
             debug = false;
 #else
@@ -251,14 +240,12 @@ main(int argc, char *argv[])
     #endif
 
     // help or version printed so just exit now
-    if (help) {
-        exit(0);
-    }
+    if (help) exit(0);
 
     //
     // INITIALISE ONE TIME OBJECTS
     //
-#ifdef GC_WANT_X11
+#ifdef CK_WANT_X11
     XInitThreads();
 #endif
 
@@ -284,14 +271,14 @@ main(int argc, char *argv[])
 
     // output colors as configured so we can cut and paste into Colors.cpp
     // uncomment when developers working on theme colors
-    //GCColor::dumpColors();
+    //CKColor::dumpColors();
 
     // get defaults in case need them later
     AppearanceSettings defaults = GSettings::defaultAppearanceSettings();
 
     // set font family and size
     QFont font;
-    font.fromString(appsettings->value(NULL, GC_FONT_DEFAULT, defaults.fontfamily).toString());
+    font.fromString(appsettings->value(NULL, CK_FONT_DEFAULT, defaults.fontfamily).toString());
     font.setPointSize(defaults.fontpointsize);
 
     // use the default before taking into account screen size
@@ -312,77 +299,62 @@ main(int argc, char *argv[])
 #endif
 
     // scale up to user scale factor
-    double fontscale = appsettings->value(NULL, GC_FONT_SCALE, defaults.fontscale).toDouble();
+    double fontscale = appsettings->value(NULL, CK_FONT_SCALE, defaults.fontscale).toDouble();
     font.setPointSizeF(baseFont.pointSizeF() * fontscale);
 
     // now apply !
     application->setFont(font); // set default font
 
     // set application wide
-    appsettings->setValue(GC_FONT_DEFAULT, font.toString());
-    appsettings->setValue(GC_FONT_CHARTLABELS, font.toString());
-    appsettings->setValue(GC_FONT_DEFAULT_SIZE, font.pointSizeF());
-    appsettings->setValue(GC_FONT_CHARTLABELS_SIZE, font.pointSizeF() * 0.8);
+    appsettings->setValue(CK_FONT_DEFAULT, font.toString());
+    appsettings->setValue(CK_FONT_CHARTLABELS, font.toString());
+    appsettings->setValue(CK_FONT_DEFAULT_SIZE, font.pointSizeF());
+    appsettings->setValue(CK_FONT_CHARTLABELS_SIZE, font.pointSizeF() * 0.8);
 
+    // get the equipment link metadata name or set the default "EquipmentLink" name
+    eqMetadataLink = appsettings->value(NULL, CK_SETTINGS_METADATA_LINK, "EquipmentLink").toString();
+    if (eqMetadataLink != "EquipmentLink") appsettings->setValue(CK_SETTINGS_METADATA_LINK, eqMetadataLink);
 
-    // lets do what the command line says ...
     QDir home = QDir();
-    if (args.count() > 1) { // $ ./GoldenCheetah ~/AthletesHome
+    QString appSettingsGCRoot = appsettings->value(NULL, CK_SETTINGS_GC_ROOT, "").toString();
 
-        // first parameter is a folder that exists?
-        if (QFileInfo(args.at(1)).isDir()) {
-            home.cd(args.at(1));
-        } else {
-            QMessageBox::critical(NULL, "Exiting", QString("Cannot find GoldenCheetah home directory (%1)").arg(args.at(1)));
-            terminate(0);
-        }       
-    } else {
-        QMessageBox::critical(NULL, "Exiting", QString("No GoldenCheetah home directory provided"));
-        terminate(0);
+    //  if appSettingsGCRoot is not valid or it isn't a GoldenCheetah home directory then ask the user...
+    if (!home.exists(appSettingsGCRoot) || !home.exists(appSettingsGCRoot + "/configglobal-general.ini")) {
+
+        appSettingsGCRoot = QFileDialog::getExistingDirectory(nullptr, "Select the GoldenCheetah home directory",
+                                    QDir::homePath(), QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
+
+        // if the user cancelled the dialog or it isn't a GoldenCheetah home directory then exit, they will learn...
+        if (appSettingsGCRoot.isEmpty() || !home.exists(appSettingsGCRoot + "/configglobal-general.ini")) {
+
+            QMessageBox::critical(NULL, "Exiting", QString("The selected directory is not a GoldenCheetah home directory!"));
+            terminate(ret);
+        }
     }
 
-qDebug() << "home: " << home;
-
-    // set global root directory
+    // set global root directory and remember it for the next startup
+    home = QDir(appSettingsGCRoot);
     gcroot = home.canonicalPath();
-    appsettings->initializeQSettingsGlobal(gcroot);
+    appsettings->setValue(CK_SETTINGS_GC_ROOT, gcroot);
 
 
     // now redirect stderr and set the log filter and format
     if (debugFile != QString()) nostderr(debugFile);
-    else if (!debug) nostderr(QString("%1/%2").arg(home.canonicalPath()).arg("goldencheetah.log"));
+    else if (!debug) nostderr(QString("%1/%2").arg(home.canonicalPath()).arg("cheetahkit.log"));
     qSetMessagePattern(debugFormat);
     QLoggingCategory::setFilterRules(debugRules.replace(";", "\n")); // accept ; as separator like QT_LOGGING_RULES
 
     // Language setting (default to system locale)
-    QVariant lang = appsettings->value(NULL, GC_LANG, QLocale::system().name());
+    QVariant lang = appsettings->value(NULL, CK_LANG, QLocale::system().name());
 
-    // install QT Translator to enable QT Dialogs translation
-    QTranslator qtTranslator;
-    if (!qtTranslator.load("qt_" + lang.toString(), QLibraryInfo::path(QLibraryInfo::TranslationsPath)))
-        qDebug()<<"Failed to load Qt translator for "<<lang.toString();
-    application->installTranslator(&qtTranslator);
-
-    // Load specific translation, try from GCROOT otherwise from binary
-    QTranslator gcTranslator;
-    QString translation_file = "/gc_" + lang.toString() + ".qm";
-    if (gcTranslator.load(gcroot + translation_file))
-        qDebug() << "Loaded translation from"+gcroot+translation_file;
-    else if (!gcTranslator.load(":translations" + translation_file))
-        qDebug()<<"Failed to load GC translator for "<<lang.toString();
-    application->installTranslator(&gcTranslator);
-
-
-    // Now the translator is installed, set default colors with translated names
-    GCColor::setupColors();
+    // set default colors with translated names
+    CKColor::setupColors();
 
     // has a default theme been applied (first run) ?
     QString powercolor = appsettings->value(NULL, "COLORPOWER", "").toString();
-    if (powercolor == "")  GCColor::applyTheme(defaults.theme);
+    if (powercolor == "")  CKColor::applyTheme(defaults.theme);
 
-    // migration
-    appsettings->migrateQSettingsSystem(); // colors must be setup before migration can take place, but reading has to be from the migrated ones
-    GCColor::readConfig();
+    CKColor::readConfig();
 
     // Initialize metrics once the translator is installed
     RideMetricFactory::instance().initialize();
@@ -403,10 +375,6 @@ qDebug() << "home: " << home;
     mainWindow->show();
 
     ret=application->exec();
-
-    // reset QSettings (global & Athlete)
-    appsettings->clearGlobal();
-
 
     delete application;
 

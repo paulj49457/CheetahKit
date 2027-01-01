@@ -9,21 +9,21 @@ export PATH="${BREW_PYTHON_ROOT}/bin:$PATH"
 BREW_PYTHON_FRAMEWORK="${BREW_PYTHON_ROOT}/Frameworks/Python.framework"
 
 echo "About to create dmg file and fix up"
-mkdir -p GoldenCheetah.app/Contents/Frameworks
+mkdir -p CheetahKit.app/Contents/Frameworks
 
 # This is a hack to include libicudata.*.dylib, not handled by macdployqt[fix]
-cp `brew --prefix icu4c`/lib/libicudata.*.dylib GoldenCheetah.app/Contents/Frameworks
+cp `brew --prefix icu4c`/lib/libicudata.*.dylib CheetahKit.app/Contents/Frameworks
 
 # Copy python framework and change permissions to fix paths
 echo "Copying Python Framework from ${BREW_PYTHON_FRAMEWORK}"
 # Remove any old attempts to avoid link confusion
-rm -rf GoldenCheetah.app/Contents/Frameworks/Python.framework
-rsync -axL "${BREW_PYTHON_FRAMEWORK}/" "GoldenCheetah.app/Contents/Frameworks/Python.framework/"
+rm -rf CheetahKit.app/Contents/Frameworks/Python.framework
+rsync -axL "${BREW_PYTHON_FRAMEWORK}/" "CheetahKit.app/Contents/Frameworks/Python.framework/"
 
 # Fix the Python Framework structure broken by rsync -L
 # rsync -L turns symlinks into directories/files, confusing codesign. We restore the standard structure.
 echo "Restoring standard Python Framework structure..."
-pushd GoldenCheetah.app/Contents/Frameworks/Python.framework > /dev/null
+pushd CheetahKit.app/Contents/Frameworks/Python.framework > /dev/null
 rm -rf Headers Resources Python Versions/Current
 ln -s "${PYTHON_VERSION}" Versions/Current
 ln -s Versions/Current/Headers Headers
@@ -32,11 +32,11 @@ ln -s Versions/Current/Python Python
 popd > /dev/null
 
 # This ensures every level of the path is a real directory
-mkdir -p "GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/lib/python${PYTHON_VERSION}"
+mkdir -p "CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/lib/python${PYTHON_VERSION}"
 
-chmod -R +w GoldenCheetah.app/Contents/Frameworks
+chmod -R +w CheetahKit.app/Contents/Frameworks
 
-PYTHON_BIN="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
+PYTHON_BIN="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
 
 echo "Installing requirements into bundle..."
 if [ -f "$PYTHON_BIN" ]; then
@@ -53,10 +53,10 @@ if [ -f "$PYTHON_BIN" ]; then
     # Install all requirements at once
     # Calculate target site-packages
     # Note: AppVeyor script might define variables differently, but structure is standard.
-    # 'GoldenCheetah.app' is in the current directory (src)
-    SITE_PACKAGES="$(pwd)/GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/Current/lib/python3.11/site-packages"
+    # 'CheetahKit.app' is in the current directory (src)
+    SITE_PACKAGES="$(pwd)/CheetahKit.app/Contents/Frameworks/Python.framework/Versions/Current/lib/python3.11/site-packages"
     if [ ! -d "$SITE_PACKAGES" ]; then
-         SITE_PACKAGES=$(find "$(pwd)/GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/Current/lib" -name "python3.*" -type d | head -n 1)/site-packages
+         SITE_PACKAGES=$(find "$(pwd)/CheetahKit.app/Contents/Frameworks/Python.framework/Versions/Current/lib" -name "python3.*" -type d | head -n 1)/site-packages
     fi
     echo "Installing Python packages to bundle target: $SITE_PACKAGES"
 
@@ -74,23 +74,23 @@ find "$SITE_PACKAGES_SRC" -name "direct_url.json" -delete
 
 # Update deployed Python framework path
 # Change the ID of the library itself so it knows it lives in the app now
-install_name_tool -id @executable_path/../Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python ./GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python
+install_name_tool -id @executable_path/../Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python ./CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python
 
-# Update GoldenCheetah binary to reference deployed lib
+# Update CheetahKit binary to reference deployed lib
 # We replace the absolute path to the brew framework with the relative path inside the bundle
-# Update GoldenCheetah binary to reference deployed lib
+# Update CheetahKit binary to reference deployed lib
 # We replace the absolute path to the brew framework with the relative path inside the bundle
-GC_BIN="./GoldenCheetah.app/Contents/MacOS/GoldenCheetah"
-OLD_GC_PATH=$(otool -L "$GC_BIN" | grep "Python.framework" | grep -v executable_path | awk '{print $1}' | head -n 1)
-if [ -n "$OLD_GC_PATH" ]; then
-    echo "Updating GoldenCheetah binary dependency from $OLD_GC_PATH"
-    install_name_tool -change "$OLD_GC_PATH" "@executable_path/../Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python" "$GC_BIN"
+CK_BIN="./CheetahKit.app/Contents/MacOS/CheetahKit"
+OLD_CK_PATH=$(otool -L "$CK_BIN" | grep "Python.framework" | grep -v executable_path | awk '{print $1}' | head -n 1)
+if [ -n "$OLD_CK_PATH" ]; then
+    echo "Updating CheetahKit binary dependency from $OLD_CK_PATH"
+    install_name_tool -change "$OLD_CK_PATH" "@executable_path/../Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python" "$CK_BIN"
 else
-    echo "GoldenCheetah binary already uses relative path or Python framework not found."
+    echo "CheetahKit binary already uses relative path or Python framework not found."
 fi
 
 # Update Python binary to reference deployed lib instead of the Cellar one
-PYTHON_BIN="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
+PYTHON_BIN="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
 if [ -f "$PYTHON_BIN" ]; then
     echo "Debugging dependencies for $PYTHON_BIN"
     otool -L "$PYTHON_BIN"
@@ -104,7 +104,7 @@ else
 fi
 
 # Same for the Python app stub if it exists
-PYTHON_APP_BIN="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Resources/Python.app/Contents/MacOS/Python"
+PYTHON_APP_BIN="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Resources/Python.app/Contents/MacOS/Python"
 if [ -f "$PYTHON_APP_BIN" ]; then
     # Fix the app stub dependency too!
     otool -L "$PYTHON_APP_BIN" | grep "Python" | grep "/" | grep -v "@executable_path" | awk '{print $1}' | while read OLD_PATH_APP; do
@@ -114,7 +114,7 @@ fi
 
 # Fix pip binaries to be relocatable (replace shebangs)
 echo "Fixing pip binaries to be relocatable..."
-PYTHON_BIN_DIR="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin"
+PYTHON_BIN_DIR="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin"
 if [ -d "$PYTHON_BIN_DIR" ]; then
     for PIP_BIN in pip pip3 pip${PYTHON_VERSION}; do
         if [ -f "$PYTHON_BIN_DIR/$PIP_BIN" ]; then
@@ -131,7 +131,7 @@ fi
 
 # Patch _sysconfigdata to remove absolute paths from build machine
 echo "Patching _sysconfigdata..."
-SYSCONFIG_FILE=$(find "GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/lib/python${PYTHON_VERSION}" -name "_sysconfigdata_*.py" | head -n 1)
+SYSCONFIG_FILE=$(find "CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/lib/python${PYTHON_VERSION}" -name "_sysconfigdata_*.py" | head -n 1)
 if [ -f "$SYSCONFIG_FILE" ]; then
     echo "Patching $SYSCONFIG_FILE to be relocatable..."
     # Use python to safely replace the string literal, avoiding sed quoting issues
@@ -163,7 +163,7 @@ fi
 
 # Fix libpython dependencies inside the framework to point to the internal framework binary
 # This prevents macdeployqt from chasing external links and failing with path errors
-find GoldenCheetah.app/Contents/Frameworks/Python.framework -name "libpython*.dylib" -type f | while read LIB; do
+find CheetahKit.app/Contents/Frameworks/Python.framework -name "libpython*.dylib" -type f | while read LIB; do
     echo "Fixing library dependency for: $LIB"
     OLD_LIB_PATH=$(otool -L "$LIB" | grep "Python.framework" | grep -v executable_path | awk '{print $1}' | head -n 1)
     if [ -n "$OLD_LIB_PATH" ]; then
@@ -182,7 +182,7 @@ if [ -d "$OPENSSL_PREFIX" ]; then
 
     # Destination for OpenSSL libs (same level as Python framework usually, or inside it)
     # Putting them in Frameworks/ is standard
-    DEST_FRAMEWORKS="GoldenCheetah.app/Contents/Frameworks"
+    DEST_FRAMEWORKS="CheetahKit.app/Contents/Frameworks"
 
     # Copy the dylibs
     cp "$OPENSSL_PREFIX/lib/libssl.3.dylib" "$DEST_FRAMEWORKS/"
@@ -202,7 +202,7 @@ if [ -d "$OPENSSL_PREFIX" ]; then
 
     # Now find the python extensions that need them (_ssl, _hashlib)
     # They are in lib-dynload
-    DYNLOAD_DIR="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/lib/python${PYTHON_VERSION}/lib-dynload"
+    DYNLOAD_DIR="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/lib/python${PYTHON_VERSION}/lib-dynload"
 
     if [ -d "$DYNLOAD_DIR" ]; then
         for EXT in _ssl _hashlib; do
@@ -235,10 +235,10 @@ fi
 # Fix missing QtDBus framework (required by QtGui but missed by macdeployqt)
 # We copy it manually so it's present when we sign
 echo "Manually copying QtDBus framework..."
-cp -R "${QTDIR}/lib/QtDBus.framework" GoldenCheetah.app/Contents/Frameworks/
+cp -R "${QTDIR}/lib/QtDBus.framework" CheetahKit.app/Contents/Frameworks/
 
 # Deployment using macdeployqt - prepare bundle only
-macdeployqt GoldenCheetah.app -verbose=2 -executable=GoldenCheetah.app/Contents/MacOS/GoldenCheetah
+macdeployqt CheetahKit.app -verbose=2 -executable=CheetahKit.app/Contents/MacOS/CheetahKit
 
 ### MANUAL LEAK PATCHING ###
 echo "Starting manual leak patching..."
@@ -283,16 +283,16 @@ fix_binary_deps() {
              DEST_REL="@rpath/$REL_PATH"
         else
              local LIB_NAME=$(basename "$LEAK_PATH")
-             if [ -f "GoldenCheetah.app/Contents/Frameworks/$LIB_NAME" ]; then
+             if [ -f "CheetahKit.app/Contents/Frameworks/$LIB_NAME" ]; then
                   DEST_REL="@rpath/$LIB_NAME"
              else
                   if [ -f "$LEAK_PATH" ]; then
                        echo "  Copying missing lib $LIB_NAME to bundle from $LEAK_PATH..."
-                       cp "$LEAK_PATH" "GoldenCheetah.app/Contents/Frameworks/"
-                       chmod +w "GoldenCheetah.app/Contents/Frameworks/$LIB_NAME"
+                       cp "$LEAK_PATH" "CheetahKit.app/Contents/Frameworks/"
+                       chmod +w "CheetahKit.app/Contents/Frameworks/$LIB_NAME"
                        # Recursively fix the new lib
-                       fix_binary_id "GoldenCheetah.app/Contents/Frameworks/$LIB_NAME"
-                       fix_binary_deps "GoldenCheetah.app/Contents/Frameworks/$LIB_NAME"
+                       fix_binary_id "CheetahKit.app/Contents/Frameworks/$LIB_NAME"
+                       fix_binary_deps "CheetahKit.app/Contents/Frameworks/$LIB_NAME"
                        DEST_REL="@rpath/$LIB_NAME"
                   else
                        echo "  WARNING: Lib $LIB_NAME not found in bundle OR system ($LEAK_PATH)."
@@ -309,10 +309,10 @@ fix_binary_deps() {
 
 
 # 0. cleanup static archives
-find GoldenCheetah.app/Contents/Frameworks -name "*.a" -delete
+find CheetahKit.app/Contents/Frameworks -name "*.a" -delete
 
 # 1. QtWebEngineProcess
-QWEBVIEW_APP="GoldenCheetah.app/Contents/Frameworks/QtWebEngineCore.framework/Versions/A/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
+QWEBVIEW_APP="CheetahKit.app/Contents/Frameworks/QtWebEngineCore.framework/Versions/A/Helpers/QtWebEngineProcess.app/Contents/MacOS/QtWebEngineProcess"
 if [ -f "$QWEBVIEW_APP" ]; then
     echo "Patching QtWebEngineProcess..."
     install_name_tool -add_rpath "@executable_path/../../../../../../../" "$QWEBVIEW_APP" || true
@@ -323,13 +323,13 @@ fi
 echo "Patching Python binaries..."
 # Manual RPATH fix for python binaries so they can find @rpath/Python.framework...
 # In AppVeyor script, PYTHON_VERSION is used instead of PYTHON_FULL_VER
-PYTHON_BIN="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
+PYTHON_BIN="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
 if [ -f "$PYTHON_BIN" ]; then
     install_name_tool -add_rpath "@executable_path/../.." "$PYTHON_BIN" || true
     fix_binary_deps "$PYTHON_BIN"
 fi
 
-PYTHON_APP_BIN="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Resources/Python.app/Contents/MacOS/Python"
+PYTHON_APP_BIN="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Resources/Python.app/Contents/MacOS/Python"
 if [ -f "$PYTHON_APP_BIN" ]; then
      install_name_tool -add_rpath "@executable_path/../../../../../../.." "$PYTHON_APP_BIN" || true
      fix_binary_deps "$PYTHON_APP_BIN"
@@ -339,7 +339,7 @@ fi
 echo "Scanning entire bundle for other leaks..."
 set +v
 # Use user's improved find command
-find GoldenCheetah.app/Contents/MacOS GoldenCheetah.app/Contents/Frameworks \( -name "GoldenCheetah" -o -name "*.dylib" -o -name "*.so" -o -perm +111 \) -type f | sort -u | while read BINARY; do
+find CheetahKit.app/Contents/MacOS CheetahKit.app/Contents/Frameworks \( -name "CheetahKit" -o -name "*.dylib" -o -name "*.so" -o -perm +111 \) -type f | sort -u | while read BINARY; do
     if file "$BINARY" | grep -q "Mach-O"; then
         fix_binary_id "$BINARY"
         fix_binary_deps "$BINARY"
@@ -350,8 +350,8 @@ set -v
 echo "Resigning application bundle..."
 # Explicitly sign the Python components first to fix invalid Ad-Hoc signatures caused by install_name_tool
 echo "Forcing signature refresh on Python components..."
-codesign --force --sign - "GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python"
-codesign --force --sign - "GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
+codesign --force --sign - "CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Python"
+codesign --force --sign - "CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/bin/python${PYTHON_VERSION}"
 if [ -f "$PYTHON_APP_BIN" ]; then
     codesign --force --sign - "$PYTHON_APP_BIN"
 fi
@@ -359,10 +359,10 @@ fi
 # Explicitly resign all .so and .dylib files in the framework (e.g. in lib-dynload)
 # codesign --deep on the app bundle often skips these or fails to resign them properly
 echo "Resigning all dynamic libraries in Python framework AND Contents/Frameworks..."
-find "GoldenCheetah.app/Contents/Frameworks" -type f \( -name "*.dylib" -o -name "*.so" \) -exec codesign --force --sign - {} \;
+find "CheetahKit.app/Contents/Frameworks" -type f \( -name "*.dylib" -o -name "*.so" \) -exec codesign --force --sign - {} \;
 
 # Sign the nested Python.app if it exists (Inside-Out signing)
-PYTHON_APP="GoldenCheetah.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Resources/Python.app"
+PYTHON_APP="CheetahKit.app/Contents/Frameworks/Python.framework/Versions/${PYTHON_VERSION}/Resources/Python.app"
 if [ -d "$PYTHON_APP" ]; then
     echo "Signing nested Python.app..."
     codesign --force --preserve-metadata=identifier,entitlements --sign - "$PYTHON_APP"
@@ -371,17 +371,17 @@ fi
 # Sign the Python framework itself
 # We verified structure earlier.
 echo "Signing Python.framework..."
-codesign --force --sign - "GoldenCheetah.app/Contents/Frameworks/Python.framework"
+codesign --force --sign - "CheetahKit.app/Contents/Frameworks/Python.framework"
 
 # - sign with ad-hoc identity check, this is free and works for local dev
 # - force rewrite of existing signatures (invalidated by install_name_tool)
 # - deep sign frameworks and plugins
-echo "Signing final GoldenCheetah.app..."
-codesign --force --deep --sign - GoldenCheetah.app
+echo "Signing final CheetahKit.app..."
+codesign --force --deep --sign - CheetahKit.app
 
 echo "Creating dmg file..."
 # Manually create DMG since we removed -dmg from macdeployqt
-hdiutil create -volname GoldenCheetah -srcfolder GoldenCheetah.app -ov -format UDZO GoldenCheetah.dmg
+hdiutil create -volname CheetahKit -srcfolder CheetahKit.app -ov -format UDZO CheetahKit.dmg
 
 echo "Renaming dmg file to branch and build number ready for deploy"
-mv GoldenCheetah.dmg ../GoldenCheetah_v3.9_x64.dmg
+mv CheetahKit.dmg ../CheetahKit_v1.0_x64.dmg

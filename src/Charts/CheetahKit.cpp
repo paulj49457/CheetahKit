@@ -1,19 +1,7 @@
 ﻿/*
- * Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "CheetahKit.h"
@@ -171,16 +159,6 @@ void GcWindow::moveEvent(QMoveEvent *)
     if (dragState != Move) setDragState(None);
 }
 
-void GcWindow::setGripped(bool x)
-{
-    _gripped = x;
-}
-
-bool GcWindow::gripped() const
-{
-    return _gripped;
-}
-
 GcWindow::GcWindow(QWidget *parent) : QFrame(parent)
 {
     qRegisterMetaType<QWidget*>("controls");
@@ -199,7 +177,7 @@ GcWindow::GcWindow(QWidget *parent) : QFrame(parent)
     setContentsMargins(0,0,0,0);
     setResizable(false);
     setMouseTracking(true);
-    setProperty("color", GColor(CPLOTBACKGROUND));
+    setProperty("color", CKolor(CPLOTBACKGROUND));
     menu = NULL;
 
     // make sure its underneath the toggle button
@@ -281,7 +259,7 @@ GcWindow::paintEvent(QPaintEvent * /*event*/)
         if (showtitle) {
             // pen color needs to contrast to background color
             QColor bgColor = property("color").value<QColor>();
-            QColor fgColor = GCColor::invertColor(bgColor); // return the contrasting color
+            QColor fgColor = CKColor::invertColor(bgColor); // return the contrasting color
 
             painter.setPen(fgColor);
             painter.drawText(bar, heading, Qt::AlignVCenter | Qt::AlignCenter);
@@ -296,7 +274,7 @@ GcWindow::paintEvent(QPaintEvent * /*event*/)
 
             if (isFiltered()) {
                 // overlay in highlight color
-                QColor over = GColor(CCALCURRENT);
+                QColor over = CKolor(CCALCURRENT);
                 over.setAlpha(220);
                 painter.setPen(over);
                 painter.drawText(bar, heading, Qt::AlignVCenter | Qt::AlignCenter);
@@ -310,7 +288,7 @@ GcWindow::paintEvent(QPaintEvent * /*event*/)
             QPixmap sized = closeImage.scaled(QSize(contentsMargins().top()-6,
                                                     contentsMargins().top()-6));
             QRect all(0,0,width()-1,height()-1);
-            QPen pen(GColor(CPLOTMARKER));
+            QPen pen(CKolor(CPLOTMARKER));
             pen.setWidth(1);
             painter.setPen(pen);
             painter.drawRect(all);
@@ -324,7 +302,7 @@ GcWindow::paintEvent(QPaintEvent * /*event*/)
         QRect all(0,0,width(),height());
         if (property("isManager").toBool() == true) {
             //painter.fillRect(all, QColor("#B3B4BA"));
-            painter.fillRect(all, GColor(CPLOTBACKGROUND));
+            painter.fillRect(all, CKolor(CPLOTBACKGROUND));
         }
     }
 }
@@ -754,7 +732,7 @@ GcChartWindow::GcChartWindow(QWidget *parent) : GcWindow(parent)
 void
 GcChartWindow::colorChanged(QColor z)
 {
-    QColor fgColor = GCColor::invertColor(z);
+    QColor fgColor = CKColor::invertColor(z);
 
     // so z is color for bg and fgColor is for fg
     QString stylesheet = QString("color: rgb(%1, %2, %3); background-color: rgba(%4, %5, %6, 80%)")
@@ -963,7 +941,7 @@ GcChartWindow::chartPropertiesFromFile(QString filename)
         // read in the whole thing
         QTextStream in(&file);
 
-        // GC .JSON is stored in UTF-8 with BOM(Byte order mark) for identification
+        // CK .JSON is stored in UTF-8 with BOM(Byte order mark) for identification
         contents = in.readAll();
         file.close();
     }

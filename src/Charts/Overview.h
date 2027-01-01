@@ -1,23 +1,11 @@
 /*
- * Copyright (c) 2020 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2020 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_OverviewWindow_h
-#define _GC_OverviewWindow_h 1
+#ifndef _CK_OverviewWindow_h
+#define _CK_OverviewWindow_h 1
 
 // basics
 #include "CheetahKit.h"
@@ -33,7 +21,6 @@
 #include "ChartSpace.h"
 #include "OverviewItems.h"
 #include "AddTileWizard.h"
-#include "HelpWhatsThis.h"
 
 class OverviewWindow : public GcChartWindow
 {
@@ -58,7 +45,6 @@ class OverviewWindow : public GcChartWindow
 
         // add a tile to the window
         virtual ChartSpaceItem* addTile();
-        void importChart();
         void settings();
 
         // config item requested
@@ -86,7 +72,6 @@ class OverviewWindow : public GcChartWindow
                                    const QString& datafilter, int order, int column,
                                    int span, int deep) const;
 
-        HelpWhatsThis* help;
         ChartSpace* space;
         QFormLayout *formlayout;
 
@@ -127,7 +112,6 @@ class OverviewConfigDialog : public QDialog
         virtual QString getViewForExport() const = 0;
         virtual int getTypeForExport() const = 0;
 
-        HelpWhatsThis* help;
         ChartSpaceItemDetail itemDetail;
         ChartSpaceItem* item;
 
@@ -137,4 +121,4 @@ class OverviewConfigDialog : public QDialog
         QPushButton *remove, *ok, *exp;
 };
 
-#endif // _GC_OverviewWindow_h
+#endif // _CK_OverviewWindow_h

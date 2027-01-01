@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2014 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2014 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 #include "RideCache.h"
 
@@ -51,7 +38,7 @@ private:
 
 RideCache::RideCache(Context *context) : context(context)
 {
-    qDebug() << "RideCache::postLoad " << rides_.size();
+    qDebug() << "RideCache::RideCache ";
 
     directory = context->athlete->home->activities();
 
@@ -95,31 +82,7 @@ RideCache::RideCache(Context *context) : context(context)
 void
 RideCache::postLoad()
 {
-    qDebug() << "RideCache::postLoad " << rides_.size();
-
-    RideItem* rideItem = (rides_.size()) ? rides_.first() : nullptr;
-
-    if (rideItem) {
-        QDate actDate(QDate(1900, 01, 01).addDays(rideItem->getText("Start Date", "0").toInt()));
-
-        double rideDistance = rideItem->getForSymbol("total_distance", GlobalContext::context()->useMetricUnits);
-        double rideElevation = rideItem->getForSymbol("elevation_gain", GlobalContext::context()->useMetricUnits);
-        uint64_t rideTimeInSecs = static_cast<uint64_t>(rideItem->getForSymbol("time_riding"));
-
-        QStringList rideEqLinkNameList = rideItem->getText("EquipmentLink", "").simplified().remove(' ').split(",");
-
-        qDebug() << actDate << rideDistance << rideElevation << rideTimeInSecs << rideEqLinkNameList;
-    }
-
-    // after the first ridecache refresh we set initial pd estimates
-   // connect(context, SIGNAL(refreshEnd()), this, SLOT(initEstimates()));
-
-    // now refresh just in case.
-   // refresh();
-
-    // do we have any stale items ?
-   // connect(context, SIGNAL(configChanged(qint32)), this, SLOT(configChanged(qint32)));
-
+    qDebug() << "RideCache::postLoad";
 }
 
 struct comparerideitem { bool operator()(const RideItem *p1, const RideItem *p2) { return p1->dateTime < p2->dateTime; } };
@@ -146,6 +109,9 @@ RideCache::~RideCache()
     saveThread_->quit();
     saveThread_->wait();
     delete saveWorker_;
+
+    // delete the rideItems 
+    qDeleteAll(rides_);
 }
 
 void
@@ -284,49 +250,8 @@ RideCache::refresh()
     // already on it !
     if (refreshThreads.count()) return;
 
-    // how many need refreshing ?
-    int staleCount = 0;
-
-    foreach(RideItem *item, rides_) {
-        // ok set stale so we refresh
-        if (item->checkStale())
-            staleCount++;
-    }
-
-    // start if there is work to do
-    // and future watcher can notify of updates
-    if (staleCount)  {
-
-        reverse_ = rides_;
-        std::sort(reverse_.begin(), reverse_.end(), rideCacheGreaterThan);
-        //future = QtConcurrent::map(reverse_, itemRefresh);
-        //watcher.setFuture(future);
-
-        // calculate number of threads and work per thread
-        int maxthreads = QThreadPool::globalInstance()->maxThreadCount();
-        int threads = maxthreads / 2;
-        if (threads==0) threads=1; // need at least one!
-        int n=0;
-
-        // refresh happenning
-        updates = 0;
-        context->notifyRefreshStart();
-
-        while(n++ < threads) {
-
-            // if goes past last make it the last
-            RideCacheRefreshThread *thread = new RideCacheRefreshThread(this);
-            refreshThreads << thread;
-            thread->start();
-        }
-
-
-    } else {
-
-
-        // wait five seconds, so mainwindow can get up and running...
-        QTimer::singleShot(5000, context, SLOT(notifyRefreshEnd()));
-    }
+    // wait five seconds, so mainwindow can get up and running...
+    QTimer::singleShot(5000, context, SLOT(notifyRefreshEnd()));
 }
 
 QList<QDateTime>
@@ -397,17 +322,11 @@ void RideCacheRefreshThread::run()
         }
 
         RideItem *item = nullptr;
-        {
+        { // define locker scope
             QMutexLocker locker(&cache->updateMutex);
+
             if (n < cache->reverse_.count()) {
                 item = cache->reverse_[n];
-            }
-        }
-
-        if (item && item->isstale) {
-            item->refresh();
-            if (item == item->context->currentRideItem()) {
-                item->context->notifyRideChanged(item);
             }
         }
     }

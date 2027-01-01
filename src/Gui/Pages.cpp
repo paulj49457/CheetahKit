@@ -1,5 +1,6 @@
 /*
  * SPDX-FileCopyrightText: 2012 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
@@ -15,12 +16,12 @@
 #include "Colors.h"
 #include "ColorButton.h"
 #include "SpecialFields.h"
-#include "HelpWhatsThis.h"
 #include "Utils.h"
 #include "MainWindow.h"
 #include "ConfigDialog.h"
 
 extern ConfigDialog *configdialog_ptr;
+extern QString eqMetadataLink;
 
 #define HLO "<h4>"
 #define HLC "</h4>"
@@ -51,7 +52,7 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     langCombo->addItem(tr("Swedish"));
 
     // Default to system locale
-    QVariant lang = appsettings->value(this, GC_LANG, QLocale::system().name());
+    QVariant lang = appsettings->value(this, CK_LANG, QLocale::system().name());
 
     if(lang.toString().startsWith("en")) langCombo->setCurrentIndex(0);
     else if(lang.toString().startsWith("fr")) langCombo->setCurrentIndex(1);
@@ -69,6 +70,8 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     else if (lang.toString().startsWith("sv")) langCombo->setCurrentIndex(13);
     else langCombo->setCurrentIndex(0);
 
+    langCombo->setEnabled(false);
+
     //
     // Units
     //
@@ -81,13 +84,70 @@ GeneralPage::GeneralPage(Context *context) : context(context)
     else
         unitCombo->setCurrentIndex(1);
 
-    QFormLayout *form = newQFormLayout();
+    QFormLayout *form = new QFormLayout();
 
     form->addItem(new QSpacerItem(0, 15 * dpiYFactor));
 
     form->addRow(new QLabel(HLO + tr("Localization") + HLC));
     form->addRow(tr("Language"), langCombo);
     form->addRow(tr("Unit"), unitCombo);
+
+    form->addItem(new QSpacerItem(0, 15 * dpiYFactor));
+
+    form->addRow(new QLabel(HLO + tr("Activity to Equipment Linking") + HLC));
+
+    // The metadata name for equipment linking
+
+    QLineEdit* eqMetadataEdit = new QLineEdit;
+    eqMetadataEdit->setText(eqMetadataLink);
+    eqMetadataEdit->setEnabled(false);
+
+    QPushButton *metaChangeButton = new QPushButton(tr("Change"));
+    QHBoxLayout *metaLayout = new QHBoxLayout();
+    metaLayout->addWidget(eqMetadataEdit);
+    metaLayout->addWidget(metaChangeButton);
+    metaChangeButton->setEnabled(false); // Not sure whether this should be allowed
+    form->addRow(tr("Metadata Link"), metaLayout);
+
+    // The metadata values for equipment linking
+
+    QTextEdit * eqMetadataLinkVals = new QTextEdit ;
+    eqMetadataLinkVals->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+
+    foreach(FieldDefinition field, GlobalContext::context()->rideMetadata->getFields()) {
+        if (eqMetadataLink == field.name) {
+            QString text = field.values.join(", ");
+            eqMetadataLinkVals->setText(text);
+
+            // set the eqMetadataLinkVals widget to fit its contents
+            eqMetadataLinkVals->document()->setTextWidth(eqMetadataLinkVals->viewport()->width());
+            int h = int(eqMetadataLinkVals->document()->size().height())
+                  + eqMetadataLinkVals->contentsMargins().top() + eqMetadataLinkVals->contentsMargins().bottom();
+            eqMetadataLinkVals->setFixedHeight(h);
+
+            break;     
+        }
+    }
+    eqMetadataLinkVals->setEnabled(false);
+    form->addRow(tr("Metadata Values"), eqMetadataLinkVals);
+
+    form->addItem(new QSpacerItem(0, 15 * dpiYFactor));
+
+    form->addRow(new QLabel(HLO + tr("Paths") + HLC));
+
+    // GoldenCheetah root directory
+    QVariant gcrootDir = appsettings->value(this, CK_SETTINGS_GC_ROOT);
+    gcrootDirectory = new QLineEdit;
+    gcrootDirectory->setText(gcrootDir.toString());
+    gcrootDirectory->setEnabled(false);
+
+    QPushButton *gcRootChangeButton = new QPushButton(tr("Change"));
+    QHBoxLayout *gcrootDirectoryLayout = new QHBoxLayout();
+    gcrootDirectoryLayout->addWidget(gcrootDirectory);
+    gcrootDirectoryLayout->addWidget(gcRootChangeButton);
+    form->addRow(tr("GC Home"), gcrootDirectoryLayout);
+
+    connect(gcRootChangeButton, SIGNAL(clicked()), this, SLOT(ChangeGcRootButton()));
 
     QScrollArea *scrollArea = new QScrollArea();
     scrollArea->setWidget(centerLayoutInWidget(form, false));
@@ -98,6 +158,28 @@ GeneralPage::GeneralPage(Context *context) : context(context)
 
     // save away initial values
     b4.unit = unitCombo->currentIndex();
+
+}
+
+void
+GeneralPage::ChangeGcRootButton()
+{
+    QMessageBox msgBox;
+    msgBox.setText(tr("Are you sure you want to change the GoldenCheetah home directory?"));
+    msgBox.setInformativeText(QString("This will exit the application, allowing the GC home directory \nto be reselected on startup.\n\n") + \
+                              "Note: To retain the currently defined equipment, the following files must be \n" + \
+                              "      moved to the new GoldenCheetah home directory:\n" + \
+                              "      equipment-data.xml & equipment-perspectives.xml");
+    QPushButton *changeButton = msgBox.addButton(tr("Change"),QMessageBox::YesRole);
+    msgBox.setStandardButtons(QMessageBox::Cancel);
+    msgBox.setDefaultButton(QMessageBox::Cancel);
+    msgBox.setIcon(QMessageBox::Critical);
+    msgBox.exec();
+
+    if (msgBox.clickedButton() == changeButton) {
+        appsettings->setValue(CK_SETTINGS_GC_ROOT, "");
+        context->mainWindow->byebye();
+    }
 }
 
 qint32
@@ -107,13 +189,13 @@ GeneralPage::saveClicked()
     static const QString langs[] = {
         "en", "fr", "ja", "pt-br", "it", "de", "ru", "cs", "es", "pt", "zh-cn", "zh-tw", "nl", "sv"
     };
-    appsettings->setValue(GC_LANG, langs[langCombo->currentIndex()]);
+    appsettings->setValue(CK_LANG, langs[langCombo->currentIndex()]);
 
     // Units
     if (unitCombo->currentIndex()==0)
-        appsettings->setValue(GC_UNIT, GC_UNIT_METRIC);
+        appsettings->setValue(CK_UNIT, CK_UNIT_METRIC);
     else if (unitCombo->currentIndex()==1)
-        appsettings->setValue(GC_UNIT, GC_UNIT_IMPERIAL);
+        appsettings->setValue(CK_UNIT, CK_UNIT_IMPERIAL);
 
     qint32 state=0;
 
@@ -125,17 +207,6 @@ GeneralPage::saveClicked()
 
     return state;
 }
-
-void
-GeneralPage::browseAthleteDir()
-{
-    QString currentDir = athleteDirectory->text();
-    if (!QDir(currentDir).exists()) currentDir = "";
-    QString dir = QFileDialog::getExistingDirectory(this, tr("Select Athlete Library"),
-                            currentDir, QFileDialog::ShowDirsOnly | QFileDialog::DontResolveSymlinks);
-    if (dir != "") athleteDirectory->setText(dir);  //only overwrite current dir, if a new was selected
-}
-
 
 //
 // Appearances page
@@ -171,21 +242,21 @@ ColorsPage::ColorsPage(QWidget *parent) : QWidget(parent)
     colors->setSelectionMode(QAbstractItemView::NoSelection);
 
     antiAliased = new QCheckBox(tr("Antialias"));
-    antiAliased->setChecked(appsettings->value(this, GC_ANTIALIAS, true).toBool());
+    antiAliased->setChecked(appsettings->value(this, CK_ANTIALIAS, true).toBool());
 #ifndef Q_OS_MACOS
     macForms = new QCheckBox(tr("Mac styled Forms"));
-    macForms->setChecked(appsettings->value(this, GC_MAC_FORMS, true).toBool());
+    macForms->setChecked(appsettings->value(this, CK_MAC_FORMS, true).toBool());
     rideScroll = new QCheckBox(tr("Activity Scrollbar"));
-    rideScroll->setChecked(appsettings->value(this, GC_RIDESCROLL, true).toBool());
+    rideScroll->setChecked(appsettings->value(this, CK_RIDESCROLL, true).toBool());
     rideHead = new QCheckBox(tr("Activity Headings"));
-    rideHead->setChecked(appsettings->value(this, GC_RIDEHEAD, true).toBool());
+    rideHead->setChecked(appsettings->value(this, CK_RIDEHEAD, true).toBool());
 #endif
     lineWidth = new QDoubleSpinBox;
     lineWidth->setMaximum(5);
     lineWidth->setMinimum(0.5);
     lineWidth->setSingleStep(0.5);
     applyTheme = new QPushButton(tr("Apply Theme"));
-    lineWidth->setValue(appsettings->value(this, GC_LINEWIDTH, 0.5*dpiXFactor).toDouble());
+    lineWidth->setValue(appsettings->value(this, CK_LINEWIDTH, 0.5*dpiXFactor).toDouble());
 
     def = new QFontComboBox(this);
 
@@ -196,7 +267,7 @@ ColorsPage::ColorsPage(QWidget *parent) : QWidget(parent)
     def->setCurrentFont(baseFont);
 
     // font scaling
-    double scale = appsettings->value(this, GC_FONT_SCALE, 1.0).toDouble();
+    double scale = appsettings->value(this, CK_FONT_SCALE, 1.0).toDouble();
     fontscale = new QSlider(this);
     fontscale->setMinimum(0);
     fontscale->setMaximum(11);
@@ -250,7 +321,7 @@ ColorsPage::ColorsPage(QWidget *parent) : QWidget(parent)
 
     mainLayout->addWidget(colorTab);
 
-    colorSet = GCColor::colorSet();
+    colorSet = CKColor::colorSet();
     for (int i=0; colorSet[i].name != ""; i++) {
 
         QTreeWidgetItem *add;
@@ -268,7 +339,7 @@ ColorsPage::ColorsPage(QWidget *parent) : QWidget(parent)
 
     connect(applyTheme, SIGNAL(clicked()), this, SLOT(applyThemeClicked()));
 
-    foreach(ColorTheme theme, GCColor::themes().themes) {
+    foreach(ColorTheme theme, CKColor::themes().themes) {
 
         QTreeWidgetItem *add;
         ColorLabel *swatch = new ColorLabel(theme);
@@ -352,10 +423,10 @@ void
 ColorsPage::applyThemeIndex(int index)
 {
         // now get the theme selected
-        ColorTheme theme = GCColor::themes().themes[index];
+        ColorTheme theme = CKColor::themes().themes[index];
 
         // reset to base
-        colorSet = GCColor::defaultColorSet(theme.dark);
+        colorSet = CKColor::defaultColorSet(theme.dark);
 
         // reset the color selection tools
         colors->clear();
@@ -364,7 +435,7 @@ ColorsPage::applyThemeIndex(int index)
         for (int i=0; colorSet[i].name != ""; i++) {
 
             // apply theme to color
-            QColor color = GCColor::getThemeColor(theme, i);
+            QColor color = CKColor::getThemeColor(theme, i);
 
             QTreeWidgetItem *add;
             ColorButton *colorButton = new ColorButton(this, colorSet[i].name, color);
@@ -401,14 +472,14 @@ ColorsPage::resetClicked()
 qint32
 ColorsPage::saveClicked()
 {
-    appsettings->setValue(GC_LINEWIDTH, lineWidth->value());
-    appsettings->setValue(GC_ANTIALIAS, antiAliased->isChecked());
-    appsettings->setValue(GC_FONT_SCALE, scalefactors[fontscale->value()]);
-    appsettings->setValue(GC_FONT_DEFAULT, def->font().family());
+    appsettings->setValue(CK_LINEWIDTH, lineWidth->value());
+    appsettings->setValue(CK_ANTIALIAS, antiAliased->isChecked());
+    appsettings->setValue(CK_FONT_SCALE, scalefactors[fontscale->value()]);
+    appsettings->setValue(CK_FONT_DEFAULT, def->font().family());
 #ifndef Q_OS_MACOS
-    appsettings->setValue(GC_MAC_FORMS, macForms->isChecked());
-    appsettings->setValue(GC_RIDESCROLL, rideScroll->isChecked());
-    appsettings->setValue(GC_RIDEHEAD, rideHead->isChecked());
+    appsettings->setValue(CK_MAC_FORMS, macForms->isChecked());
+    appsettings->setValue(CK_RIDESCROLL, rideScroll->isChecked());
+    appsettings->setValue(CK_RIDEHEAD, rideHead->isChecked());
 #endif
 
     // run down and get the current colors and save
@@ -432,13 +503,13 @@ ColorsPage::saveClicked()
     QApplication::setFont(font);
 
     // set the "old" user settings to ensure charts adopt etc
-    appsettings->setValue(GC_FONT_DEFAULT, def->currentFont().toString());
-    appsettings->setValue(GC_FONT_CHARTLABELS, def->currentFont().toString());
-    appsettings->setValue(GC_FONT_DEFAULT_SIZE, font.pointSizeF());
-    appsettings->setValue(GC_FONT_CHARTLABELS_SIZE, font.pointSizeF() * 0.8);
+    appsettings->setValue(CK_FONT_DEFAULT, def->currentFont().toString());
+    appsettings->setValue(CK_FONT_CHARTLABELS, def->currentFont().toString());
+    appsettings->setValue(CK_FONT_DEFAULT_SIZE, font.pointSizeF());
+    appsettings->setValue(CK_FONT_CHARTLABELS_SIZE, font.pointSizeF() * 0.8);
 
     // reread into colorset so we can check for changes
-    GCColor::readConfig();
+    CKColor::readConfig();
 
     // did we change anything ?
     if(b4.alias != antiAliased->isChecked() ||

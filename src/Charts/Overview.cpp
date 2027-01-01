@@ -1,19 +1,7 @@
 /*
- * Copyright (c) 2017 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2017 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "Overview.h"
@@ -21,7 +9,6 @@
 #include "OverviewItems.h"
 #include "AddTileWizard.h"
 #include "Utils.h"
-#include "HelpWhatsThis.h"
 #include "AbstractView.h"
 #include "MainWindow.h"
 
@@ -29,15 +16,12 @@ OverviewWindow::OverviewWindow(Context *context, MainWindow *mainWindow, Overvie
     GcChartWindow(mainWindow), context(context), configured(false), blank(blank)
 {
     setContentsMargins(0,0,0,0);
-    setProperty("color", GColor(COVERVIEWBACKGROUND));
+    setProperty("color", CKolor(COVERVIEWBACKGROUND));
     setShowTitle(false);
 
     // actions...
     QAction *addTile= new QAction(tr("Add Tile..."));
     addAction(addTile);
-
-    QAction *importChart= new QAction(tr("Import Chart..."));
-    addAction(importChart);
 
     QAction *settings= new QAction(tr("Settings..."));
     addAction(settings);
@@ -62,18 +46,14 @@ OverviewWindow::OverviewWindow(Context *context, MainWindow *mainWindow, Overvie
     space->setMinimumColumns(minimumColumns());
     main->addWidget(space);
 
-    help = new HelpWhatsThis(space);
-
     // all the widgets
     setChartLayout(main);
 
     connect(this, SIGNAL(perspectiveChanged(Perspective*)), space, SLOT(refresh()));
     if (context != nullptr) connect(context, SIGNAL(refreshEnd()), space, SLOT(refresh()));
-    if (context != nullptr) connect(context, SIGNAL(estimatesRefreshed()), space, SLOT(refresh()));
 
     // menu items
     connect(addTile, SIGNAL(triggered(bool)), this, SLOT(addTile()));
-    connect(importChart, SIGNAL(triggered(bool)), this, SLOT(importChart()));
     connect(settings, SIGNAL(triggered(bool)), this, SLOT(settings()));
     connect(mincolsEdit, SIGNAL(valueChanged(int)), this, SLOT(setMinimumColumns(int)));
     connect(space, SIGNAL(itemConfigRequested(ChartSpaceItem*, QPoint)), this, SLOT(configItem(ChartSpaceItem*, QPoint)));
@@ -105,45 +85,6 @@ void
 OverviewWindow::settings()
 {
     emit showControls();
-}
-
-void
-OverviewWindow::importChart()
-{
-    // first lets choose a .gchartfile
-    QString suffix="csv";
-
-    // get a filename to open
-    QString fileName = QFileDialog::getOpenFileName(this, tr("Import user chart from file"),
-                       QDir::homePath()+"/",
-                       ("*.gchart;;"), &suffix, QFileDialog::DontUseNativeDialog); // native dialog hangs
-
-    if (fileName.isEmpty()) return;
-
-    // read the file and parse into properties
-    QList<QMap<QString,QString> > props = GcChartWindow::chartPropertiesFromFile(fileName);
-
-    // we only support user charts, and they must be relevant to the current view
-    QString want = QString("%1").arg(getWindowType());
-
-    // we look through all charts, but only import the first relevant one
-    for (int i=0; i<props.count(); i++) {
-
-        // make sure its one we want...
-        if (props[i].value("TYPE", "") == want) {
-
-            // get the chart settings (user chart has one main property)
-            QString name = Utils::jsonunprotect(props[i].value("title","User Chart"));
-            QString settings = Utils::jsonunprotect(props[i].value("settings",""));
-            if (settings == "") goto nodice;
-
-            return;
-        }
-    }
-
-nodice:
-    QMessageBox::critical(this, tr("Not imported"), tr("We only support importing equipment charts."));
-    return;
 }
 
 QString
@@ -201,7 +142,7 @@ OverviewWindow::getConfiguration() const
 }
 
 void
-OverviewWindow::getTileConfig(ChartSpaceItem* item, QString& config) const
+OverviewWindow::getTileConfig(ChartSpaceItem*, QString&) const
 {
 }
 
@@ -321,9 +262,8 @@ badconfig:
 }
 
 ChartSpaceItem*
-OverviewWindow::setTileConfig(const QJsonObject& obj, int type, const QString& name,
-                               const QString& datafilter, int order, int column,
-                               int span, int deep) const
+OverviewWindow::setTileConfig(const QJsonObject&, int, const QString&,
+                               const QString&, int, int, int, int) const
 {
     return nullptr;
 }
@@ -343,7 +283,6 @@ OverviewConfigDialog::OverviewConfigDialog(ChartSpaceItem*item, QPoint pos) : QD
     ChartSpaceItemRegistry &registry = ChartSpaceItemRegistry::instance();
     itemDetail = registry.detailForType(item->type);
     itemDetail.quick.replace(" ", "-"); // Blanks are replaced by - in Wiki URLs
-    help = new HelpWhatsThis(this);
 
     main = new QVBoxLayout(this);
     main->addWidget(item->config());

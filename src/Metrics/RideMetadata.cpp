@@ -1,19 +1,6 @@
 /*
- * Copyright (c) 2010 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2010 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "RideMetadata.h"
@@ -28,7 +15,6 @@
 #include "Colors.h"
 #include "Units.h"
 #include "AbstractView.h"
-#include "HelpWhatsThis.h"
 #include "Utils.h"
 
 #include <QXmlDefaultHandler>
@@ -37,8 +23,7 @@
 #include <QStyle>
 #include <QStyleFactory>
 
-// shorthand when looking up our ride via  Q_PROPERTY
-#define ourRideItem meta->property("ride").value<RideItem*>()
+extern QString eqMetadataLink;
 
 /*----------------------------------------------------------------------
  * Master widget for Metadata Entry
@@ -54,9 +39,6 @@ RideMetadata::RideMetadata(Context *context, bool singlecolumn) :
         QVBoxLayout *mainLayout = new QVBoxLayout(this);
         mainLayout->setSpacing(0);
         mainLayout->setContentsMargins(0,0,0,0);
-
-        HelpWhatsThis *help = new HelpWhatsThis(this);
-        this->setWhatsThis(help->getWhatsThisText(HelpWhatsThis::ChartRides_Details));
 
         // setup the tabs widget
         tabs = new QTabWidget(this);
@@ -301,24 +283,24 @@ RideMetadata::configChanged(qint32)
     }
 
     if (context) { // global doesn't have all the widgets etc
-        setProperty("color", GColor(CPLOTBACKGROUND));
+        setProperty("color", CKolor(CPLOTBACKGROUND));
 
         palette = QPalette();
 
-        palette.setColor(QPalette::Window, GColor(CPLOTBACKGROUND));
+        palette.setColor(QPalette::Window, CKolor(CPLOTBACKGROUND));
 
         // only change base if moved away from white plots
         // which is a Mac thing
 #ifndef Q_OS_MACOS
-        if (GColor(CPLOTBACKGROUND) != Qt::white)
+        if (CKolor(CPLOTBACKGROUND) != Qt::white)
 #endif
         {
-            palette.setColor(QPalette::Base, GCColor::alternateColor(GColor(CPLOTBACKGROUND)));
-            palette.setColor(QPalette::Window,  GColor(CPLOTBACKGROUND));
+            palette.setColor(QPalette::Base, CKColor::alternateColor(CKolor(CPLOTBACKGROUND)));
+            palette.setColor(QPalette::Window,  CKolor(CPLOTBACKGROUND));
         }
 
-        palette.setColor(QPalette::WindowText, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
-        palette.setColor(QPalette::Text, GCColor::invertColor(GColor(CPLOTBACKGROUND)));
+        palette.setColor(QPalette::WindowText, CKColor::invertColor(CKolor(CPLOTBACKGROUND)));
+        palette.setColor(QPalette::Text, CKColor::invertColor(CKolor(CPLOTBACKGROUND)));
         setPalette(palette);
         tabs->setPalette(palette);
 
@@ -389,14 +371,14 @@ RideMetadata::configChanged(qint32)
                               "               border-right: 0px;"
                               "               border-bottom: %3px solid %1; } "
                               "QTabBar::tab:selected { border-bottom-right-radius: 0px; border-bottom-left-radius: 0px; border-bottom-color: %2; }"
-                             ).arg(GColor(CPLOTBACKGROUND).name())                        // 1 tab background color
-                              .arg(GColor(CPLOTMARKER).name())                            // 2 selected bar color
+                             ).arg(CKolor(CPLOTBACKGROUND).name())                        // 1 tab background color
+                              .arg(CKolor(CPLOTMARKER).name())                            // 2 selected bar color
                               .arg(4*dpiYFactor)                                          // 3 selected bar width
                               .arg(2*dpiXFactor)                                          // 4 padding
                               .arg(75*dpiXFactor)                                         // 5 tab minimum width
-                              .arg(GCColor::invertColor(GColor(CPLOTBACKGROUND)).name())     // 6 tab text color
+                              .arg(CKColor::invertColor(CKolor(CPLOTBACKGROUND)).name())     // 6 tab text color
 #ifdef Q_OS_MACOS
-                              .arg( GCColor::alternateColor(GColor(CPLOTBACKGROUND)).name()) // 7 lineedit background
+                              .arg( CKColor::alternateColor(CKolor(CPLOTBACKGROUND)).name()) // 7 lineedit background
 #endif
                             ;
         tabs->setStyleSheet(styling);
@@ -408,8 +390,8 @@ RideMetadata::configChanged(qint32)
                                       "QPushButton:hover { background-color: %3; }"
                                       "QPushButton:hover:pressed { background-color: %3; }"
                                       "QLabel { color: %4; background-color: %1; }"
-                                    ).arg(GColor(CPLOTBACKGROUND).name()).arg(3 * dpiXFactor).arg(GColor(CHOVER).name())
-                                     .arg(GCColor::invertColor(GColor(CPLOTBACKGROUND)).name()); // 4 label text color
+                                    ).arg(CKolor(CPLOTBACKGROUND).name()).arg(3 * dpiXFactor).arg(CKolor(CHOVER).name())
+                                     .arg(CKColor::invertColor(CKolor(CPLOTBACKGROUND)).name()); // 4 label text color
 
         QFont df;
         QFontMetrics fm(df);
@@ -823,8 +805,6 @@ FormField::FormField(Form *form, FieldDefinition field, RideMetadata *meta) : de
     }
 
     widget->setPalette(meta->palette);
-    //widget->setFont(font);
-    //connect(main, SIGNAL(rideSelected()), this, SLOT(rideSelected()));
 
     // if save is being called flush all the values out ready to save as they are
     connect(meta->context, SIGNAL(metadataFlush()), this, SLOT(metadataFlush()));
@@ -859,10 +839,6 @@ RideMetadata::metadataFlush()
        foreach(FormField *field, d.value()->fields) // keep track so we can destroy
           field->metadataFlush();
     }
-
-    // now we're clean we can signal
-    RideItem *item = property("ride").value<RideItem*>();
-    if (item) item->notifyRideMetadataChanged();
 }
 
 void
@@ -1122,7 +1098,7 @@ RideMetadata::readXML(QString filename, QList<KeywordDefinition>&keywordDefiniti
         if (fieldDefinitions[i].name == "Calendar Text") {
             hasCalendarText = true;
         }
-        if (fieldDefinitions[i].name == "EquipmentLink") {
+        if (fieldDefinitions[i].name == eqMetadataLink) {
             hasEquipment = true;
         }
 
@@ -1159,7 +1135,7 @@ RideMetadata::readXML(QString filename, QList<KeywordDefinition>&keywordDefiniti
     }
     if (!hasEquipment) {
         FieldDefinition add;
-        add.name = "EquipmentLink";
+        add.name = eqMetadataLink;
         add.type = GcFieldType::FIELD_TEXT;
         add.diary = false;
         add.tab = "Workout";

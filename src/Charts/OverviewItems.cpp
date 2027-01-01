@@ -1,19 +1,7 @@
 /*
- * Copyright (c) 2020 Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2020 Mark Liversedge (liversedge@gmail.com)
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "OverviewItems.h"
@@ -99,7 +87,7 @@ OverviewItemConfig::dataChanged()
 
 }
 
-Button::Button(QGraphicsItem*parent, QString text) : QGraphicsObject(parent), text(text), state(None), bkgdColor(GColor(CCARDBACKGROUND))
+Button::Button(QGraphicsItem*parent, QString text) : QGraphicsObject(parent), text(text), state(None), bkgdColor(CKolor(CCARDBACKGROUND))
 {
     // not much really
     setZValue(11);
@@ -122,14 +110,14 @@ Button::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
     painter->setRenderHint(QPainter::Antialiasing);
 
     // button background
-    QColor pc = GCColor::invertColor(bkgdColor);
+    QColor pc = CKColor::invertColor(bkgdColor);
     pc.setAlpha(64);
     QPen line(pc,gl_border, Qt::SolidLine);
     line.setJoinStyle(Qt::RoundJoin);
     painter->setPen(line);
     QPointF pos=mapToParent(geom.x(), geom.y());
     if (isUnderMouse()) {
-        QColor hover=GColor(CPLOTMARKER);
+        QColor hover=CKolor(CPLOTMARKER);
         if (state==Clicked) hover.setAlpha(200);
         else hover.setAlpha(100);
         painter->setBrush(QBrush(hover));
@@ -138,11 +126,11 @@ Button::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
 
     // text using large font clipped
     if (isUnderMouse()) {
-        QColor tc = GCColor::invertColor(CPLOTMARKER);
+        QColor tc = CKColor::invertColor(CPLOTMARKER);
         tc.setAlpha(200);
         painter->setPen(tc);
     } else {
-        QColor tc = GCColor::invertColor(bkgdColor);
+        QColor tc = CKColor::invertColor(bkgdColor);
         tc.setAlpha(200);
         painter->setPen(tc);
     }
@@ -260,7 +248,7 @@ VScrollBar::paint(QPainter*painter, const QStyleOptionGraphicsItem *, QWidget*)
         double barheight = geom.height() * (geom.height() / height);
         QColor barcolor(127,127,127,64);
         if (state == DRAG) {
-            barcolor = GColor(CPLOTMARKER);
+            barcolor = CKolor(CPLOTMARKER);
         } else if (hover) {
             if (barhover) barcolor = QColor(127,127,127,255);
             else barcolor = QColor(127,127,127,127);

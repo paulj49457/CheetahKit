@@ -1,23 +1,10 @@
 /*
- * Copyright (c) 2025 Paul Johnson (paulj49457@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: 2026 Paul Johnson <paulj49457@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
-#ifndef _GC_EqItems_h
-#define _GC_EqItems_h 1
+#ifndef _CK_EqItems_h
+#define _CK_EqItems_h 1
 
 #include <QDate>
 #include <QUuid>
@@ -72,7 +59,7 @@ class AbstractEqItem : public QObject
         const QUuid& getEquipmentRef() const { return equipmentRef_; }
 
         virtual void addActivity(const QStringList& /* rideEqLinkNameList */, const QDate& /* activityDate */,
-                                double /* rideDistance */, double /* rideElevation */, uint64_t /* rideTimeInSecs */, const QString& /* athleteName */ ) {}
+                                double /* rideDistance */, double /* rideElevation */, uint64_t /* rideTimeInSecs */) {}
 
         virtual bool parseXml(uint32_t version, QXmlStreamReader& reader) = 0;
         virtual void writeXml(uint32_t version, QTextStream& xmlOut) const;
@@ -119,13 +106,13 @@ class EqItem : public AbstractEqItem
         void startOfCalculation() override;
         void endOfCalculation() override;
         void addActivity(const QStringList& rideEqLinkNameList, const QDate& actDate,
-                        double rideDistance, double rideElevation, uint64_t rideTimeInSecs, const QString& athleteName) override;
+                        double rideDistance, double rideElevation, uint64_t rideTimeInSecs) override;
 
         // set and get primary state
-        void setNonGCDistance(double nonGCDistance);
-        double getNonGCDistance() const { return nonGCDistance_; }
-        void setNonGCElevation(double nonGCElevation);
-        double getNonGCElevation() const { return nonGCElevation_; }
+        void setNonCKDistance(double nonCKDistance);
+        double getNonCKDistance() const { return nonCKDistance_; }
+        void setNonCKElevation(double nonCKElevation);
+        double getNonCKElevation() const { return nonCKElevation_; }
         void setRepDistance(double repDistance) { repDistance_ = repDistance; }
         double getRepDistance() const { return repDistance_; }
         void setRepElevation(double repElevation) { repElevation_ = repElevation; }
@@ -144,12 +131,12 @@ class EqItem : public AbstractEqItem
         const QVector<EqTimeWindow>& getEqTimeWindows() const { return eqLinkUseList_; }
 
         // get derived state
-        double getGCDistance() const { return gcDistance_; }
-        double getTotalDistance() const { return totalDistance_; }
-        double getGCElevation() const { return gcElevation_; }
-        double getTotalElevation() const { return totalElevation_; }
-        uint64_t getNumActivities() const { return activities_; }
-        uint64_t getActivityTimeInSecs() const { return activityTimeInSecs_; }
+        double getCKDistance() const { return gcDistance_.load(); }
+        double getTotalDistance() const { return totalDistance_.load(); }
+        double getCKElevation() const { return gcElevation_.load(); }
+        double getTotalElevation() const { return totalElevation_.load(); }
+        uint64_t getNumActivities() const { return activities_.load(); }
+        uint64_t getActivityTimeInSecs() const { return activityTimeInSecs_.load(); }
  
         bool parseXml(uint32_t version, QXmlStreamReader& reader) override;
         void writeXml(uint32_t version, QTextStream& xmlOut) const override;
@@ -163,8 +150,8 @@ class EqItem : public AbstractEqItem
 
         // primary state
         bool displayTotalDistance_;
-        double nonGCDistance_;
-        double nonGCElevation_;
+        double nonCKDistance_;
+        double nonCKElevation_;
         double repDistance_;
         double repElevation_;
         bool repDateSet_;
@@ -172,25 +159,13 @@ class EqItem : public AbstractEqItem
         QVector<EqTimeWindow> eqLinkUseList_;
 
         // derived state
-        uint64_t activities_;
-        uint64_t activityTimeInSecs_;
-        double gcDistance_;
-        double totalDistance_;
-        double gcElevation_;
-        double totalElevation_;
+        std::atomic<uint64_t> activities_;
+        std::atomic<uint64_t> activityTimeInSecs_;
+        std::atomic<double> gcDistance_;
+        std::atomic<double> totalDistance_;
+        std::atomic<double> gcElevation_;
+        std::atomic<double> totalElevation_;
 
-        // calculation temporary values
-        // using integral type atomics (c++11)
-        std::atomic<uint64_t> calc_activities_;
-        std::atomic<uint64_t> calc_activityTimeInSecs_;
-
-        // calculation temporary values
-        // using integral type atomics (c++11) but to retain accuracy, need c++ 23 for
-        // double atomics all distance and elevation attributes are scaled.
-        std::atomic<uint64_t> calc_gcDistanceScaled_;
-        std::atomic<uint64_t> calc_totalDistanceScaled_;
-        std::atomic<uint64_t> calc_gcElevationScaled_;
-        std::atomic<uint64_t> calc_totalElevationScaled_;
 };
 
 class EqSummary : public AbstractEqItem
@@ -208,26 +183,23 @@ class EqSummary : public AbstractEqItem
         void startOfCalculation() override;
         void endOfCalculation() override;
         void addActivity(const QStringList& rideEqLinkNameList, const QDate& actDate,
-                        double rideDistance, double rideElevation, uint64_t rideTimeInSecs, const QString& athleteName) override;
+                        double rideDistance, double rideElevation, uint64_t rideTimeInSecs) override;
 
         void setEqLinkName(const QString& eqLinkName);
         QString getEqLinkName() const { return eqLinkName_; }
         bool eqLinkIsCompleterVal() const { return eqLinkIsCompleterVal_; }
 
-        uint64_t getEqLinkTotalTimeInSecs() const { return eqLinkTotalTimeInSecs_; }
-        uint64_t getEqLinkNumActivities() const { return eqLinkNumActivities_; }
-        double getEqLinkTotalDistance() const { return eqLinkTotalDistance_; }
-        double getEqLinkTotalElevation() const { return eqLinkTotalElevation_; }
+        // get derived state
+        uint64_t getEqLinkTotalTimeInSecs() const { return eqLinkTotalTimeInSecs_.load(); }
+        uint64_t getEqLinkNumActivities() const { return eqLinkNumActivities_.load(); }
+        double getEqLinkTotalDistance() const { return eqLinkTotalDistance_.load(); }
+        double getEqLinkTotalElevation() const { return eqLinkTotalElevation_.load(); }
 
         const QDate& getEqLinkEarliestDate() const { return eqLinkEarliestDate_; }
         const QDate& getEqLinkLatestDate() const { return eqLinkLatestDate_; }
-        const QMap<QString, uint32_t>& getAthleteActivityMap() const { return athleteActivityMap_; }
 
         bool parseXml(uint32_t version, QXmlStreamReader& reader) override;
         void writeXml(uint32_t version, QTextStream& xmlOut) const override;
-
-        // primary state
-        bool showActivitiesPerAthlete_;
 
     private:
 
@@ -238,26 +210,17 @@ class EqSummary : public AbstractEqItem
         bool eqLinkIsCompleterVal_;
 
         // derived state
-        uint64_t eqLinkTotalTimeInSecs_;
-        uint64_t eqLinkNumActivities_;
-        double eqLinkTotalDistance_;
-        double eqLinkTotalElevation_;
+        std::atomic<uint64_t> eqLinkTotalTimeInSecs_;
+        std::atomic<uint64_t> eqLinkNumActivities_;
+        std::atomic<double> eqLinkTotalDistance_;
+        std::atomic<double> eqLinkTotalElevation_;
 
         QMutex activityMutex_;
         QDate eqLinkEarliestDate_, eqLinkLatestDate_;
-        QMap<QString, uint32_t> athleteActivityMap_;
-
-        // calculation temporary values
-        // using integral type atomics (c++11) but to retain accuracy, need c++ 23 for
-        // double atomics all distance and elevation attributes are scaled.
-        std::atomic<uint64_t> calc_eqLinkTotalTimeInSecs_;
-        std::atomic<uint64_t> calc_eqLinkNumActivities_;
-        std::atomic<uint64_t> calc_eqLinkTotalDistanceScaled_;
-        std::atomic<uint64_t> calc_eqLinkTotalElevationScaled_;
 
         // calculation temporary values
         QDate calc_eqLinkEarliestDate_, calc_eqLinkLatestDate_;
-        QMap<QString, uint32_t> calc_athleteActivityMap_;
+
 };
 
 class EqHistoryEntry
@@ -318,4 +281,4 @@ class EqNotes : public AbstractEqItem
 
 };
 
-#endif // _GC_EqItems_h
+#endif // _CK_EqItems_h

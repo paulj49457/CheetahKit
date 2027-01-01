@@ -1,19 +1,6 @@
 /*
- * Copyright (c) Mark Liversedge (liversedge@gmail.com)
- *
- * This program is free software; you can redistribute it and/or modify it
- * under the terms of the GNU General Public License as published by the Free
- * Software Foundation; either version 2 of the License, or (at your option)
- * any later version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT
- * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
- * FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for
- * more details.
- *
- * You should have received a copy of the GNU General Public License along
- * with this program; if not, write to the Free Software Foundation, Inc., 51
- * Franklin Street, Fifth Floor, Boston, MA  02110-1301  USA
+ * SPDX-FileCopyrightText: Mark Liversedge (liversedge@gmail.com)
+ * SPDX-License-Identifier: GPL-2.0-or-later
  */
 
 #include "Utils.h"
@@ -289,7 +276,7 @@ QString jsonprotect(const QString &string)
     s.replace("\f", "\\f");  // formfeed
     s.replace("/", "\\/");   // solidus
 
-    // add a trailing space to avoid conflicting with GC special tokens
+    // add a trailing space to avoid conflicting with CK special tokens
     s += " ";
 
     return s;
@@ -326,7 +313,7 @@ QString jsonprotect2(const QString &string)
     s.replace("\\", ":sl:"); // backslash
     s.replace("\"", ":qu:"); // quote
 
-    // add a trailing space to avoid conflicting with GC special tokens
+    // add a trailing space to avoid conflicting with CK special tokens
     s += " ";
 
     return s;
@@ -592,17 +579,17 @@ smooth_sma(QVector<double>&data, int pos, int window, int samples)
 
     // window is offset from index depending upon the forward/backward/centred position
     switch (pos) {
-    case GC_SMOOTH_FORWARD:
+    case CK_SMOOTH_FORWARD:
         window_start=0;
         window_end=window;
         break;
 
-    case GC_SMOOTH_BACKWARD:
+    case CK_SMOOTH_BACKWARD:
         window_end=1;
         window_start=window *-1 + 1;
         break;
 
-    case GC_SMOOTH_CENTERED: // we should handle odd/even size better
+    case CK_SMOOTH_CENTERED: // we should handle odd/even size better
         window_start = (window*-1)/2;
         window_end = (window)/2;
     }
